@@ -1,9 +1,9 @@
 //! Type-level binary floating-point numbers for stable Rust.
 //!
 //! Floating-point bit patterns are represented by zero-sized types. Use [`F32!`](macro@F32)
-//! to construct a type from a constant expression or from raw bits. Addition and
-//! multiplication compute canonical result types with [`core::ops::Add`] and
-//! [`core::ops::Mul`].
+//! or [`E5M2!`](macro@E5M2) to construct a type from a constant expression or from
+//! raw bits. Addition and multiplication compute canonical result types with
+//! [`core::ops::Add`] and [`core::ops::Mul`].
 //!
 //! ```
 //! use typefloat::{F32, F32Ty, typenum::{Prod, Sum, assert_type_eq}};
@@ -17,7 +17,8 @@
 //! ```
 //!
 //! Arithmetic rounds to nearest, ties to even, and supports subnormals, signed
-//! zeros and infinities. Arithmetic NaNs use the bit pattern `0x7fc0_0000`.
+//! zeros and infinities. Arithmetic NaNs use `0x7fc0_0000` for binary32 and
+//! `0x7e` for E5M2.
 
 #![no_std]
 
@@ -26,8 +27,11 @@ mod float;
 mod formats;
 mod macros;
 
-pub use formats::{F32, F32Ty};
+pub use formats::{E5M2, E5M2Ty, F32, F32Ty};
 pub use typenum;
 
 #[doc(hidden)]
-pub use macros::__private;
+pub mod __private {
+    pub use crate::formats::e5m2_bits_from_f32;
+    pub use crate::macros::{AppendBit, ConstBit, ToBit};
+}

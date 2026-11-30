@@ -1,37 +1,34 @@
-#[doc(hidden)]
-pub mod __private {
-    use typenum::{B0, B1, Bit, U0, U1, UInt, Unsigned};
+use typenum::{B0, B1, Bit, U0, U1, UInt, Unsigned};
 
-    pub struct ConstBit<const SET: bool>;
+pub struct ConstBit<const SET: bool>;
 
-    pub trait ToBit {
-        type Output: Bit;
-    }
+pub trait ToBit {
+    type Output: Bit;
+}
 
-    impl ToBit for ConstBit<false> {
-        type Output = B0;
-    }
+impl ToBit for ConstBit<false> {
+    type Output = B0;
+}
 
-    impl ToBit for ConstBit<true> {
-        type Output = B1;
-    }
+impl ToBit for ConstBit<true> {
+    type Output = B1;
+}
 
-    pub trait AppendBit<B: Bit> {
-        type Output: Unsigned;
-    }
+pub trait AppendBit<B: Bit> {
+    type Output: Unsigned;
+}
 
-    // Starting at U0 and skipping leading zeros produces a canonical UInt.
-    impl AppendBit<B0> for U0 {
-        type Output = U0;
-    }
+// Starting at U0 and skipping leading zeros produces a canonical UInt.
+impl AppendBit<B0> for U0 {
+    type Output = U0;
+}
 
-    impl AppendBit<B1> for U0 {
-        type Output = U1;
-    }
+impl AppendBit<B1> for U0 {
+    type Output = U1;
+}
 
-    impl<U: Unsigned, B: Bit, L: Bit> AppendBit<L> for UInt<U, B> {
-        type Output = UInt<Self, L>;
-    }
+impl<U: Unsigned, B: Bit, L: Bit> AppendBit<L> for UInt<U, B> {
+    type Output = UInt<Self, L>;
 }
 
 #[doc(hidden)]

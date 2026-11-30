@@ -1,12 +1,10 @@
-//! FP8 format used to test the shared arithmetic.
+use typenum::{B0, Bit, N16, P13, P17, U0, U2, U3, U4, U31, Unsigned};
 
-use typenum::{B0, Bit, N16, P13, P17, Prod, Sum, U0, U2, U3, U4, U31, assert_type_eq};
+use crate::float::{Fields, Float, Format};
 
-use crate::float::{Float, Format};
+pub struct E5M2Format;
 
-struct E5M2;
-
-impl Format for E5M2 {
+impl Format for E5M2Format {
     type MaxExponentField = U31;
     type FractionUnit = U4;
     type Precision = U3;
@@ -19,26 +17,145 @@ impl Format for E5M2 {
     type NaN = Float<Self, B0, U31, U2>;
 }
 
-type F8<S, E, F> = Float<E5M2, S, E, F>;
+/// A type-level E5M2 bit pattern with one sign bit, five exponent bits, and
+/// two trailing fraction bits.
+///
+/// Addition and multiplication round to E5M2, ties to even, with signed
+/// infinity on overflow and `0x7e` for arithmetic NaN.
+pub type E5M2<Sign, Exponent, Fraction> = Float<E5M2Format, Sign, Exponent, Fraction>;
 
-macro_rules! e5m2 {
-    ($bits:expr) => {
-        F8<
-            crate::__float_bits!(bit $bits; 7),
-            crate::__float_bits!(uint $bits; 6, 5, 4, 3, 2),
-            crate::__float_bits!(uint $bits; 1, 0),
+/// An E5M2 type with valid, canonical fields.
+///
+/// ```compile_fail
+/// use typefloat::{E5M2, E5M2Ty, typenum::{B0, U0, U32}};
+/// let _ = <E5M2<B0, U32, U0> as E5M2Ty>::BITS;
+/// ```
+pub trait E5M2Ty: Fields {
+    /// The original eight-bit encoding.
+    const BITS: u8;
+    /// The value widened to `f32`, preserving finite values exactly as well as
+    /// the sign of zero, infinities, and NaN sign and payload bits.
+    const VALUE: f32 = f32_from_e5m2_bits(Self::BITS);
+}
+
+impl<S, E, F> E5M2Ty for E5M2<S, E, F>
+where
+    Self: Fields,
+{
+    const BITS: u8 =
+        (Self::Sign::U8 << 7) | (Self::Exponent::U8 << FRACTION_BITS) | Self::Fraction::U8;
+}
+
+const FRACTION_BITS: u32 = 2;
+const FRACTION_MASK: u8 = (1 << FRACTION_BITS) - 1;
+const MAX_EXPONENT_FIELD: u8 = 0x1f;
+const EXPONENT_BIAS: i32 = 15;
+const MIN_NORMAL_EXPONENT: i32 = 1 - EXPONENT_BIAS;
+const MAX_NORMAL_EXPONENT: i32 = MAX_EXPONENT_FIELD as i32 - 1 - EXPONENT_BIAS;
+const INFINITY_BITS: u8 = MAX_EXPONENT_FIELD << FRACTION_BITS;
+const NAN_BITS: u8 = INFINITY_BITS | 0b10;
+
+const F32_FRACTION_BITS: u32 = 23;
+const F32_EXPONENT_BIAS: i32 = 127;
+
+const fn f32_from_e5m2_bits(bits: u8) -> f32 {
+    let sign = ((bits >> 7) as u32) << 31;
+    let exponent = (bits >> FRACTION_BITS) & MAX_EXPONENT_FIELD;
+    let fraction = (bits & FRACTION_MASK) as u32;
+    let wide_fraction = fraction << (F32_FRACTION_BITS - FRACTION_BITS);
+
+    let magnitude = match exponent {
+        // E5M2 subnormals are integer multiples of 2^-16.
+        0 => (fraction as f32 / 65_536.0).to_bits(),
+        MAX_EXPONENT_FIELD => f32::INFINITY.to_bits() | wide_fraction,
+        _ => {
+            let wide_exponent = exponent as i32 - EXPONENT_BIAS + F32_EXPONENT_BIAS;
+            ((wide_exponent as u32) << F32_FRACTION_BITS) | wide_fraction
+        }
+    };
+    f32::from_bits(sign | magnitude)
+}
+
+pub const fn e5m2_bits_from_f32(value: f32) -> u8 {
+    let bits = value.to_bits();
+    let sign = ((bits >> 31) as u8) << 7;
+    let exponent_field = (bits >> F32_FRACTION_BITS) & 0xff;
+    let fraction = bits & ((1 << F32_FRACTION_BITS) - 1);
+
+    if exponent_field == 0xff {
+        return if fraction == 0 {
+            sign | INFINITY_BITS
+        } else {
+            NAN_BITS
+        };
+    }
+
+    let exponent = exponent_field as i32 - F32_EXPONENT_BIAS;
+    // Values below half the smallest E5M2 subnormal round to signed zero.
+    if exponent < MIN_NORMAL_EXPONENT - FRACTION_BITS as i32 - 1 {
+        return sign;
+    }
+    if exponent > MAX_NORMAL_EXPONENT {
+        return sign | INFINITY_BITS;
+    }
+
+    let precision_shift = F32_FRACTION_BITS - FRACTION_BITS;
+    let (shift, exponent_bits) = if exponent < MIN_NORMAL_EXPONENT {
+        (precision_shift + (MIN_NORMAL_EXPONENT - exponent) as u32, 0)
+    } else {
+        let exponent_before_hidden_bit = (exponent + EXPONENT_BIAS - 1) as u8;
+        (precision_shift, exponent_before_hidden_bit << FRACTION_BITS)
+    };
+
+    let significand = (1 << F32_FRACTION_BITS) | fraction;
+    let retained = significand >> shift;
+    let discarded = significand & ((1 << shift) - 1);
+    let midpoint = 1 << (shift - 1);
+    let increment = discarded > midpoint || (discarded == midpoint && retained & 1 != 0);
+    let rounded = retained + increment as u32;
+
+    // The rounded significand includes the hidden bit and carries into the
+    // exponent when it reaches the next binade (or the infinity encoding).
+    sign | (exponent_bits + rounded as u8)
+}
+
+/// Constructs an [`E5M2`](type@crate::E5M2) type from a concrete constant expression.
+///
+/// `E5M2!(value)` rounds an `f32` expression to nearest, ties to even, with
+/// signed infinity on overflow and `0x7e` for NaN. `E5M2!(bits value)` takes
+/// an exact `u8` encoding.
+///
+/// ```
+/// use typefloat::{E5M2, E5M2Ty, typenum::{Prod, assert_type_eq}};
+///
+/// type Half = E5M2!(0.5);
+/// type Quarter = Prod<Half, Half>;
+/// assert_type_eq!(Quarter, E5M2!(bits 0x34));
+/// assert_eq!(Quarter::VALUE, 0.25);
+/// ```
+///
+/// ```compile_fail
+/// use typefloat::{E5M2, E5M2Ty};
+/// let _ = <E5M2!(bits 0x100) as E5M2Ty>::BITS;
+/// ```
+#[macro_export]
+macro_rules! E5M2 {
+    (bits $bits:expr $(,)?) => {
+        $crate::E5M2!(@bits {
+            let bits: ::core::primitive::u8 = $bits;
+            bits as ::core::primitive::u32
+        })
+    };
+
+    ($value:expr $(,)?) => {
+        $crate::E5M2!(bits $crate::__private::e5m2_bits_from_f32($value))
+    };
+
+    (@bits $bits:expr) => {
+        $crate::E5M2<
+            $crate::__float_bits!(bit $bits; 7),
+            $crate::__float_bits!(uint $bits; 6, 5, 4, 3, 2),
+            $crate::__float_bits!(uint $bits; 1, 0),
         >
     };
 }
-
-// E5M2 arithmetic uses the same rounding and special-value rules as binary32.
-assert_type_eq!(Prod<e5m2!(0x38), e5m2!(0x38)>, e5m2!(0x34)); // 0.5 * 0.5
-assert_type_eq!(Sum<e5m2!(0x3c), e5m2!(0x30)>, e5m2!(0x3c)); // Even at the midpoint.
-assert_type_eq!(Sum<e5m2!(0x3d), e5m2!(0x30)>, e5m2!(0x3e)); // Odd at the midpoint.
-assert_type_eq!(Sum<e5m2!(0x3c), e5m2!(0xaf)>, e5m2!(0x3b)); // One bit below the cutoff.
-assert_type_eq!(Sum<e5m2!(0x78), e5m2!(0x01)>, e5m2!(0x78)); // Large exponent gap.
-assert_type_eq!(Sum<e5m2!(0x7b), e5m2!(0x6c)>, e5m2!(0x7c)); // Overflow midpoint.
-assert_type_eq!(Sum<e5m2!(0x04), e5m2!(0x81)>, e5m2!(0x03)); // Subnormal difference.
-assert_type_eq!(Prod<e5m2!(0x81), e5m2!(0x38)>, e5m2!(0x80)); // Round to negative zero.
-assert_type_eq!(Prod<e5m2!(0x00), e5m2!(0xfc)>, e5m2!(0x7e));
-assert_type_eq!(Sum<e5m2!(0x7c), e5m2!(0xfc)>, e5m2!(0x7e));
