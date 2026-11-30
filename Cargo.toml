@@ -5,6 +5,10 @@ edition = "2024"
 license = "MIT OR Apache-2.0"
 description = "Type-level binary floating-point arithmetic for no_std Rust"
 repository = "https://github.com/inaku-Gyan/typefloat"
+readme = "README.md"
+keywords = ["type-level", "floating-point", "typenum", "ieee-754", "fp8"]
+categories = ["mathematics", "no-std", "no-std::no-alloc"]
+include = ["/src", "/tests", "/README.md", "/LICENSE-APACHE", "/LICENSE-MIT"]
 
 [dependencies]
 typenum = { version = "1.20.1", default-features = false }
