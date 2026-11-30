@@ -36,7 +36,7 @@ jobs:
       - uses: actions-rust-lang/setup-rust-toolchain@v2
         with:
           target: thumbv7em-none-eabihf
-          cache: false
+          cache: true
           build-warnings: warn
 
       - uses: taiki-e/install-action@v2.90.6
@@ -48,6 +48,29 @@ jobs:
 
       - name: Build API documentation
         run: just doc
+
+      - name: Check the library on a bare-metal target
+        run: cargo check --locked --lib --target thumbv7em-none-eabihf
+
+  msrv:
+    name: Minimum supported Rust
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+        with:
+          toolchain: '1.85.0' # Matches package.rust-version in Cargo.toml
+          target: thumbv7em-none-eabihf
+          cache: true
+          build-warnings: warn
+
+      - name: Run integration tests and doctests
+        run: cargo test --locked
 
       - name: Check the library on a bare-metal target
         run: cargo check --locked --lib --target thumbv7em-none-eabihf
