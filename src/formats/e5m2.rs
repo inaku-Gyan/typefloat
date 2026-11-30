@@ -3,7 +3,7 @@
 use typenum::{B0, B1, Bit, N16, P13, P17, U0, U2, U3, U4, U30, U31, Unsigned};
 
 use crate::{
-    float::{Fields, Float, Format, IeeeTopExponent},
+    float::{Fields, Float, Format, IeeeTopExponent, assert_format_parameters},
     formats::convert::{narrow_f32, widen_to_f32},
 };
 
@@ -24,6 +24,8 @@ impl Format for E5M2Format {
     type Overflow<S: Bit> = Float<Self, S, U31, U0>;
     type NaN = Float<Self, B0, U31, U2>;
 }
+
+const _: () = assert_format_parameters::<E5M2Format>(FRACTION_BITS);
 
 /// A type-level OFP8 E5M2 bit pattern.
 ///

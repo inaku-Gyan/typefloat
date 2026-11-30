@@ -56,6 +56,23 @@ pub trait Format {
     type NaN: Fields + Default;
 }
 
+pub(crate) const fn assert_format_parameters<Fmt: Format>(fraction_bits: u32) {
+    assert!(
+        Fmt::FractionUnit::U64 == 1_u64 << fraction_bits,
+        "FractionUnit must equal two raised to the fraction width",
+    );
+    assert!(
+        Fmt::Precision::U32 == fraction_bits + 1,
+        "Precision must include the implicit bit in addition to the fraction width",
+    );
+
+    let max_finite_exponent = <Fmt::MaxFinite<B0> as Fields>::Exponent::I64;
+    assert!(
+        Fmt::MaxExponent::I64 == max_finite_exponent - Fmt::ExponentOffset::I64,
+        "MaxExponent must equal the exponent field of MaxFinite minus ExponentOffset",
+    );
+}
+
 pub trait Fields {
     type Sign: Bit;
     type Exponent: Unsigned;

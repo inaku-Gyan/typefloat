@@ -5,7 +5,9 @@ use typenum::{
     U4503599627370495, U4503599627370496, UInt, Unsigned,
 };
 
-use crate::float::{Fields, Float, Format, IeeeTopExponent};
+use crate::float::{Fields, Float, Format, IeeeTopExponent, assert_format_parameters};
+
+const FRACTION_BITS: u32 = 52;
 
 /// Format parameters for IEEE 754 binary64.
 pub struct E11M52Format;
@@ -24,6 +26,8 @@ impl Format for E11M52Format {
     type Overflow<S: Bit> = Float<Self, S, U2047, U0>;
     type NaN = Float<Self, B0, U2047, U2251799813685248>;
 }
+
+const _: () = assert_format_parameters::<E11M52Format>(FRACTION_BITS);
 
 /// A type-level IEEE binary64 bit pattern, also available as [`F64`](type@crate::F64).
 ///
@@ -67,8 +71,9 @@ impl<S, E, F> E11M52Ty for E11M52<S, E, F>
 where
     Self: Fields,
 {
-    const BITS: u64 =
-        ((Self::Sign::U8 as u64) << 63) | (Self::Exponent::U64 << 52) | Self::Fraction::U64;
+    const BITS: u64 = ((Self::Sign::U8 as u64) << 63)
+        | (Self::Exponent::U64 << FRACTION_BITS)
+        | Self::Fraction::U64;
 }
 
 /// Constructs an [`E11M52`](type@crate::formats::E11M52) type from a concrete

@@ -4,7 +4,9 @@ use typenum::{
     B0, Bit, N149, P104, P150, U0, U24, U254, U255, U4194304, U8388607, U8388608, Unsigned,
 };
 
-use crate::float::{Fields, Float, Format, IeeeTopExponent};
+use crate::float::{Fields, Float, Format, IeeeTopExponent, assert_format_parameters};
+
+const FRACTION_BITS: u32 = 23;
 
 /// Format parameters for IEEE 754 binary32.
 pub struct E8M23Format;
@@ -23,6 +25,8 @@ impl Format for E8M23Format {
     type Overflow<S: Bit> = Float<Self, S, U255, U0>;
     type NaN = Float<Self, B0, U255, U4194304>;
 }
+
+const _: () = assert_format_parameters::<E8M23Format>(FRACTION_BITS);
 
 /// A type-level IEEE binary32 bit pattern.
 ///
@@ -67,8 +71,9 @@ impl<S, E, F> E8M23Ty for E8M23<S, E, F>
 where
     Self: Fields,
 {
-    const BITS: u32 =
-        ((Self::Sign::U8 as u32) << 31) | (Self::Exponent::U32 << 23) | Self::Fraction::U32;
+    const BITS: u32 = ((Self::Sign::U8 as u32) << 31)
+        | (Self::Exponent::U32 << FRACTION_BITS)
+        | Self::Fraction::U32;
 }
 
 /// Constructs an [`E8M23`](type@crate::formats::E8M23) type from a concrete

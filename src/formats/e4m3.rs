@@ -3,7 +3,7 @@
 use typenum::{B0, B1, Bit, N9, P5, P10, U0, U4, U6, U7, U8, U15, Unsigned};
 
 use crate::{
-    float::{Fields, Float, Format, NaNAt},
+    float::{Fields, Float, Format, NaNAt, assert_format_parameters},
     formats::convert::{narrow_f32, widen_to_f32},
 };
 
@@ -25,6 +25,8 @@ impl Format for E4M3Format {
     type Overflow<S: Bit> = Self::NaN;
     type NaN = Float<Self, B0, U15, U7>;
 }
+
+const _: () = assert_format_parameters::<E4M3Format>(FRACTION_BITS);
 
 /// A type-level OFP8 E4M3 bit pattern, known as E4M3FN in ONNX.
 ///

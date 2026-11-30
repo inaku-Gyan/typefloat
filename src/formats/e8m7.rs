@@ -3,7 +3,7 @@
 use typenum::{B0, B1, Bit, N133, P120, P134, U0, U8, U64, U127, U128, U254, U255, Unsigned};
 
 use crate::{
-    float::{Fields, Float, Format, IeeeTopExponent},
+    float::{Fields, Float, Format, IeeeTopExponent, assert_format_parameters},
     formats::convert::narrow_f32,
 };
 
@@ -24,6 +24,8 @@ impl Format for E8M7Format {
     type Overflow<S: Bit> = Float<Self, S, U255, U0>;
     type NaN = Float<Self, B0, U255, U64>;
 }
+
+const _: () = assert_format_parameters::<E8M7Format>(FRACTION_BITS);
 
 /// A type-level bfloat16 bit pattern, also available as [`BF16`](type@crate::BF16).
 ///
