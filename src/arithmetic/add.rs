@@ -1,7 +1,7 @@
-use core::ops::{Add, BitAnd, BitXor, Shl, Sub};
+use core::ops::{Add, BitAnd, BitXor, Neg, Shl, Sub};
 use typenum::{
     And, B0, B1, Bit, Cmp, Compare, Diff, Equal, GrEq, Greater, IsGreaterOrEqual, IsLess, Le, Less,
-    Shleft, Sum, U2, Xor,
+    Negate, Shleft, Sum, U2, Xor,
 };
 
 use super::{
@@ -20,6 +20,18 @@ where
 
     fn add(self, _: Float<Fmt, RS, RE, RF>) -> Self::Output {
         Self::Output::default()
+    }
+}
+
+impl<Fmt, LS, LE, LF, RS, RE, RF> Sub<Float<Fmt, RS, RE, RF>> for Float<Fmt, LS, LE, LF>
+where
+    Self: Fields + Add<Negate<Float<Fmt, RS, RE, RF>>>,
+    Float<Fmt, RS, RE, RF>: Fields + Neg,
+{
+    type Output = Sum<Self, Negate<Float<Fmt, RS, RE, RF>>>;
+
+    fn sub(self, rhs: Float<Fmt, RS, RE, RF>) -> Self::Output {
+        self + -rhs
     }
 }
 

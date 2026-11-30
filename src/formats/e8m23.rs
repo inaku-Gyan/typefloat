@@ -42,8 +42,8 @@ impl Format for E8M23Format {
 ///
 /// Generic signatures can use `E8M23<S, E, F>: E8M23Ty` as a bound.
 ///
-/// Addition and multiplication round to nearest, ties to even. Overflow
-/// produces signed infinity, and NaN results use the fixed encoding `0x7fc0_0000`.
+/// Binary arithmetic rounds to nearest, ties to even. Overflow produces signed
+/// infinity, and arithmetic NaNs use the fixed encoding `0x7fc0_0000`.
 pub type E8M23<Sign, Exponent, Fraction> = Float<E8M23Format, Sign, Exponent, Fraction>;
 
 /// An E8M23 type with valid, canonical fields.

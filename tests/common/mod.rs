@@ -131,4 +131,92 @@ macro_rules! check_multiplication {
     };
 }
 
-pub(crate) use {check_addition, check_encoding, check_multiplication};
+macro_rules! check_sign {
+    ($float:ident; $negative_nan_bits:expr, $positive_nan_bits:literal) => {
+        type NegativeNan = $float! { bits $negative_nan_bits };
+        type PositiveNan = $float! { bits $positive_nan_bits };
+
+        #[test]
+        fn negation_flips_the_sign() {
+            use typefloat::typenum::{Negate, assert_type_eq};
+
+            type Positive = $float!(1.5);
+            type Negative = $float!(-1.5);
+            let _: Negative = -Positive::new();
+            assert_type_eq!(Negate<Negative>, Positive);
+            assert_type_eq!(Negate<$float!(0.0)>, $float!(-0.0));
+            assert_type_eq!(Negate<$float!(-0.0)>, $float!(0.0));
+            assert_type_eq!(Negate<$float!(f32::INFINITY)>, $float!(f32::NEG_INFINITY));
+            assert_type_eq!(Negate<NegativeNan>, PositiveNan);
+            assert_type_eq!(Negate<PositiveNan>, NegativeNan);
+        }
+
+        #[test]
+        fn absolute_value_clears_the_sign() {
+            use typefloat::typenum::{AbsVal, assert_type_eq};
+
+            assert_type_eq!(AbsVal<$float!(-1.5)>, $float!(1.5));
+            assert_type_eq!(AbsVal<$float!(1.5)>, $float!(1.5));
+            assert_type_eq!(AbsVal<$float!(-0.0)>, $float!(0.0));
+            assert_type_eq!(AbsVal<$float!(f32::NEG_INFINITY)>, $float!(f32::INFINITY));
+            assert_type_eq!(AbsVal<NegativeNan>, PositiveNan);
+            assert_type_eq!(AbsVal<PositiveNan>, PositiveNan);
+        }
+    };
+}
+
+macro_rules! check_subtraction {
+    ($float:ident, $float_ty:ident; $nan_bits:expr, $arithmetic_nan_bits:expr) => {
+        #[test]
+        fn generic_difference_reduces_to_the_expected_type() {
+            use core::ops::Sub;
+
+            fn subtract<L, R>(left: L, right: R) -> L::Output
+            where
+                L: $float_ty + Sub<R, Output: $float_ty>,
+                R: $float_ty,
+            {
+                left - right
+            }
+
+            let _: $float!(-0.75) = subtract(<$float!(0.5)>::new(), <$float!(1.25)>::new());
+        }
+
+        #[test]
+        fn signed_zeros_and_exact_cancellation() {
+            use typefloat::typenum::{Diff, assert_type_eq};
+
+            type Zero = $float!(0.0);
+            type NegativeZero = $float!(-0.0);
+            type Three = $float!(3.0);
+
+            assert_type_eq!(Diff<NegativeZero, Zero>, NegativeZero);
+            assert_type_eq!(Diff<Zero, NegativeZero>, Zero);
+            assert_type_eq!(Diff<NegativeZero, NegativeZero>, Zero);
+            assert_type_eq!(Diff<Three, Three>, Zero);
+        }
+
+        #[test]
+        fn infinities_and_nans() {
+            use typefloat::typenum::{Diff, assert_type_eq};
+
+            type Infinity = $float!(f32::INFINITY);
+            type NegativeInfinity = $float!(f32::NEG_INFINITY);
+            type Three = $float!(3.0);
+            type Nan = $float! { bits $nan_bits };
+            type ArithmeticNan = $float! { bits $arithmetic_nan_bits };
+
+            assert_type_eq!(Diff<Infinity, Three>, Infinity);
+            assert_type_eq!(Diff<Three, Infinity>, NegativeInfinity);
+            assert_type_eq!(Diff<Infinity, NegativeInfinity>, Infinity);
+            assert_type_eq!(Diff<Infinity, Infinity>, ArithmeticNan);
+            assert_type_eq!(Diff<NegativeInfinity, NegativeInfinity>, ArithmeticNan);
+            assert_type_eq!(Diff<Nan, Three>, ArithmeticNan);
+            assert_type_eq!(Diff<Three, Nan>, ArithmeticNan);
+        }
+    };
+}
+
+pub(crate) use {
+    check_addition, check_encoding, check_multiplication, check_sign, check_subtraction,
+};

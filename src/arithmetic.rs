@@ -9,6 +9,7 @@ use crate::float::{Fields, Float, Format};
 mod add;
 mod mul;
 mod round;
+mod sign;
 
 pub struct Finite<Original, Exponent, Significand>(PhantomData<(Original, Exponent, Significand)>);
 pub struct Special<Kind, Original>(PhantomData<(Kind, Original)>);

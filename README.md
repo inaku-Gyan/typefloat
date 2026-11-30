@@ -37,11 +37,15 @@ uses their bit pattern directly, and `E5M2!` rounds to the 8-bit format. The
 `bits` form preserves the supplied encoding, including signed zeros and NaN
 payloads.
 
-Same-format addition and multiplication use `core::ops::Add` and
-`core::ops::Mul`, with `Sum` and `Prod` from the re-exported `typenum`. Arithmetic
-and E5M2 conversion round to nearest, ties to even. Arithmetic supports
-subnormals, signed zeros, and infinities. Overflow produces signed infinity.
-Arithmetic NaNs use `0x7fc0_0000` for binary32 and `0x7e` for E5M2.
+Same-format addition, subtraction, and multiplication use `core::ops` traits
+and the re-exported `typenum` aliases `Sum`, `Diff`, and `Prod`. Use `Negate`
+and `AbsVal` for negation and absolute value. These sign operations preserve
+the exponent and fraction bits, including NaN payloads.
+
+Binary arithmetic and E5M2 conversion round to nearest, ties to even.
+Arithmetic supports subnormals, signed zeros, and infinities. Overflow
+produces signed infinity. Arithmetic NaNs use `0x7fc0_0000` for binary32
+and `0x7e` for E5M2.
 
 ## Development
 

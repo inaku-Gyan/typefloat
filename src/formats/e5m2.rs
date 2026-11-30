@@ -42,8 +42,8 @@ impl Format for E5M2Format {
 ///
 /// Generic signatures can use `E5M2<S, E, F>: E5M2Ty` as a bound.
 ///
-/// Addition and multiplication round to nearest, ties to even. Overflow
-/// produces signed infinity, and NaN results use the fixed encoding `0x7e`.
+/// Binary arithmetic rounds to nearest, ties to even. Overflow produces signed
+/// infinity, and arithmetic NaNs use the fixed encoding `0x7e`.
 pub type E5M2<Sign, Exponent, Fraction> = Float<E5M2Format, Sign, Exponent, Fraction>;
 
 /// An E5M2 type with valid, canonical fields.

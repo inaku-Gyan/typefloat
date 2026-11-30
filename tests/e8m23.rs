@@ -44,6 +44,12 @@ mod encoding {
     }
 }
 
+mod sign {
+    use super::{E8M23, INPUT_NAN_BITS, common};
+
+    common::check_sign!(E8M23; INPUT_NAN_BITS, 0x7f85_4321);
+}
+
 mod addition {
     use super::{ARITHMETIC_NAN_BITS, E8M23, E8M23Ty, INPUT_NAN_BITS, common};
     use typefloat::typenum::{Sum, assert_type_eq};
@@ -71,6 +77,25 @@ mod addition {
     matches_native_sum!(f32::MAX, f32::MAX);
     matches_native_sum!(f32::MIN_POSITIVE, -f32::from_bits(1));
     matches_native_sum!(f32::from_bits(1), f32::from_bits(0x007f_ffff));
+}
+
+mod subtraction {
+    use super::{ARITHMETIC_NAN_BITS, E8M23, E8M23Ty, INPUT_NAN_BITS, common};
+    use typefloat::typenum::{Diff, assert_type_eq};
+
+    common::check_subtraction!(E8M23, E8M23Ty; INPUT_NAN_BITS, ARITHMETIC_NAN_BITS);
+
+    macro_rules! matches_native_difference {
+        ($left:expr, $right:expr) => {
+            assert_type_eq!(Diff<E8M23!($left), E8M23!($right)>, E8M23!($left - $right));
+        };
+    }
+
+    matches_native_difference!(0.5, 1.25);
+    matches_native_difference!(1.0, f32::from_bits(0x3300_0000));
+    matches_native_difference!(1.0, f32::from_bits(0x3300_0001));
+    matches_native_difference!(f32::MIN_POSITIVE, f32::from_bits(1));
+    matches_native_difference!(f32::MAX, -f32::from_bits(0x7300_0000));
 }
 
 mod multiplication {

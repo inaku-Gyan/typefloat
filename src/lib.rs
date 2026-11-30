@@ -2,8 +2,11 @@
 //!
 //! Floating-point bit patterns are represented by zero-sized types. Use [`F32!`](macro@F32)
 //! or [`E5M2!`](macro@E5M2) to construct a type from a constant expression or from
-//! raw bits. Addition and multiplication compute canonical result types with
-//! [`core::ops::Add`] and [`core::ops::Mul`].
+//! raw bits. Addition, subtraction, and multiplication use [`core::ops::Add`],
+//! [`core::ops::Sub`], and [`core::ops::Mul`].
+//! Negation and absolute value change the sign bit and preserve the exponent
+//! and fraction, including NaN payloads. See [`typenum::Negate`] and
+//! [`typenum::AbsVal`].
 //!
 //! The IEEE 754 binary32 format is named [`E8M23`](type@E8M23) for its 8 exponent
 //! bits and 23 trailing fraction bits. `F32` aliases that type, [`F32!`](macro@F32)
@@ -24,8 +27,8 @@
 //! assert_eq!(E5M2Quarter::VALUE, 0.25);
 //! ```
 //!
-//! Arithmetic rounds to nearest, ties to even, and supports subnormals, signed
-//! zeros and infinities. Arithmetic NaNs use `0x7fc0_0000` for binary32 and
+//! Binary arithmetic rounds to nearest, ties to even, and supports subnormals,
+//! signed zeros and infinities. Arithmetic NaNs use `0x7fc0_0000` for binary32 and
 //! `0x7e` for E5M2.
 
 #![no_std]

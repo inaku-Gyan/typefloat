@@ -61,6 +61,12 @@ mod encoding {
     }
 }
 
+mod sign {
+    use super::{E5M2, INPUT_NAN_BITS, common};
+
+    common::check_sign!(E5M2; INPUT_NAN_BITS, 0x7d);
+}
+
 mod addition {
     use super::{ARITHMETIC_NAN_BITS, E5M2, E5M2Ty, INPUT_NAN_BITS, common};
     use typefloat::typenum::{Sum, assert_type_eq};
@@ -81,6 +87,18 @@ mod addition {
     matches_sum_bits!(E5M2!(bits 0x7b), E5M2!(bits 0x6c), 0x7c);
     matches_sum_bits!(E5M2!(bits 0x04), E5M2!(bits 0x81), 0x03);
     matches_sum_bits!(E5M2!(bits 0x01), E5M2!(bits 0x03), 0x04);
+}
+
+mod subtraction {
+    use super::{ARITHMETIC_NAN_BITS, E5M2, E5M2Ty, INPUT_NAN_BITS, common};
+    use typefloat::typenum::{Diff, assert_type_eq};
+
+    common::check_subtraction!(E5M2, E5M2Ty; INPUT_NAN_BITS, ARITHMETIC_NAN_BITS);
+
+    assert_type_eq!(Diff<E5M2!(1.0), E5M2!(0.0625)>, E5M2!(bits 0x3c));
+    assert_type_eq!(Diff<E5M2!(1.0), E5M2!(0.078125)>, E5M2!(bits 0x3b));
+    assert_type_eq!(Diff<E5M2!(bits 0x04), E5M2!(bits 0x01)>, E5M2!(bits 0x03));
+    assert_type_eq!(Diff<E5M2!(bits 0x7b), E5M2!(-4096.0)>, E5M2!(bits 0x7c));
 }
 
 mod multiplication {
