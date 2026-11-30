@@ -9,6 +9,7 @@ use crate::float::{
 };
 
 mod add;
+mod cast;
 mod div;
 mod mul;
 mod round;

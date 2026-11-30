@@ -10,6 +10,7 @@
 //! Negation and absolute value change the sign bit and preserve the exponent
 //! and fraction, including NaN payloads. See [`Negate`] and [`AbsVal`].
 //! Use [`cmp::PartialCompare`] for type-level comparison within a format.
+//! Use [`cast::Cast`] to convert a type to another format.
 //!
 //! [`formats`] provides a type, constructor macro, and value trait for each
 //! format. Binary16, bfloat16, binary32, and binary64 have the crate-root aliases
@@ -51,6 +52,7 @@
 #![no_std]
 
 mod arithmetic;
+pub mod cast;
 pub mod cmp;
 mod float;
 pub mod formats;
@@ -59,6 +61,10 @@ mod macros;
 pub use formats::{
     E5M10 as F16, E5M10Ty as F16Ty, E8M7 as BF16, E8M7Ty as BF16Ty, E8M23 as F32, E8M23Ty as F32Ty,
     E11M52 as F64, E11M52Ty as F64Ty,
+};
+pub use formats::{
+    E5M10Format as F16Format, E8M7Format as BF16Format, E8M23Format as F32Format,
+    E11M52Format as F64Format,
 };
 pub use typenum;
 #[doc(inline)]

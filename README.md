@@ -77,6 +77,26 @@ use typefloat::typenum::assert_type_eq;
 assert_type_eq!(E5M2!(1.125), E5M2!(bits 0x3c));
 ```
 
+## Conversion
+
+Use `cast::Cast<T, Target>` to convert a type to any supported format.
+Format markers such as `F32Format` select the destination. Their primary
+names, such as `E8M23Format`, are in `typefloat::formats`.
+
+```rust
+use typefloat::cast::Cast;
+use typefloat::typenum::assert_type_eq;
+use typefloat::{F16, F32, F32Format, Sum};
+
+type Wide = Cast<F16!(1.5), F32Format>;
+assert_type_eq!(Sum<Wide, F32!(0.5)>, F32!(2.0));
+```
+
+Finite values round once to the destination format, to nearest with ties to
+even. Across formats, zeros and infinities keep their signs, and NaNs use the
+destination's canonical encoding. A conversion to the same format preserves
+the original type and bit pattern.
+
 ## Arithmetic
 
 Import `Sum`, `Diff`, `Prod`, and `Quot` directly from `typefloat` for
