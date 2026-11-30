@@ -23,7 +23,7 @@
 //! use typefloat::{F16, F32, F32Format};
 //!
 //! assert_type_eq!(Cast<F16!(1.5), F32Format>, F32!(1.5));
-//! assert_type_eq!(Cast<F32!(512.0), E4M3Format, Saturating>, E4M3!(bits 0x7e));
+//! assert_type_eq!(Cast<F32!(512.0), E4M3Format, Saturating>, E4M3!(bits, 0x7e));
 //! ```
 
 /// Selects the default conversion mode for [`Cast`].

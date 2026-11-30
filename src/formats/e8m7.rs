@@ -78,7 +78,7 @@ where
 ///
 /// `E8M7!(value)` rounds an `f32` expression to nearest, ties to even, with
 /// signed infinity on overflow and `0x7fc0` for NaN.
-/// `E8M7!(bits value)` takes the original `u16` encoding, including signed zero
+/// `E8M7!(bits, value)` takes the original `u16` encoding, including signed zero
 /// and NaN payloads. [`BF16!`](macro@crate::BF16) is an alias for this macro.
 ///
 /// ```
@@ -87,18 +87,18 @@ where
 ///
 /// type Half = E8M7!(0.5);
 /// type Quarter = Prod<Half, Half>;
-/// assert_type_eq!(Quarter, E8M7!(bits 0x3e80));
+/// assert_type_eq!(Quarter, E8M7!(bits, 0x3e80));
 /// assert_eq!(Quarter::BITS, 0x3e80);
 /// assert_eq!(Quarter::VALUE, 0.25);
 /// ```
 ///
 /// ```compile_fail
 /// use typefloat::formats::{E8M7, E8M7Ty};
-/// let _ = <E8M7!(bits 0x1_0000) as E8M7Ty>::BITS;
+/// let _ = <E8M7!(bits, 0x1_0000) as E8M7Ty>::BITS;
 /// ```
 #[macro_export]
 macro_rules! E8M7 {
-    (bits $bits:expr $(,)?) => {
+    (bits, $bits:expr $(,)?) => {
         $crate::__float_bits!(E8M7, ::core::primitive::u16, $bits;
             15;
             14, 13, 12, 11, 10, 9, 8, 7;
@@ -107,7 +107,7 @@ macro_rules! E8M7 {
     };
 
     ($value:expr $(,)?) => {
-        $crate::E8M7!(bits $crate::__private::e8m7_bits_from_f32($value))
+        $crate::E8M7!(bits, $crate::__private::e8m7_bits_from_f32($value))
     };
 }
 

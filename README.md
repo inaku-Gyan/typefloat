@@ -67,15 +67,15 @@ assert_eq!(FullTurn::VALUE, core::f32::consts::TAU);
 Constructor macros take concrete constant expressions. `F64!` and `F32!`
 encode `f64` and `f32` bit patterns directly. The narrower constructors round
 `f32` inputs to nearest, ties to even, and use the format's canonical NaN for
-`f32` NaNs. The `bits` form preserves the exact encoding, including signed
-zeros and NaN payloads.
+`f32` NaNs. The `bits, encoding` form preserves the exact encoding, including
+signed zeros and NaN payloads.
 
 ```rust
 use typefloat::formats::E5M2;
 use typefloat::typenum::assert_type_eq;
 
 // The midpoint 1.125 rounds to 1.0, encoded as 0x3c.
-assert_type_eq!(E5M2!(1.125), E5M2!(bits 0x3c));
+assert_type_eq!(E5M2!(1.125), E5M2!(bits, 0x3c));
 ```
 
 ## Conversion
@@ -112,7 +112,7 @@ use typefloat::F32;
 
 type Clamped = Cast<F32!(512.0), E4M3Format, Saturating>;
 assert_type_eq!(Clamped, E4M3!(saturating, 512.0));
-assert_type_eq!(Clamped, E4M3!(bits 0x7e));
+assert_type_eq!(Clamped, E4M3!(bits, 0x7e));
 ```
 
 ## Arithmetic

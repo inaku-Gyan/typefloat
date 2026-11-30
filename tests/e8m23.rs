@@ -41,14 +41,14 @@ mod encoding {
     }
 
     assert_type_eq!(E8M23!(half(1.0)), E8M23<B0, U126, U0>);
-    assert_type_eq!(E8M23!(half(1.0)), E8M23!(bits 0x3f00_0000));
+    assert_type_eq!(E8M23!(half(1.0)), E8M23!(bits, 0x3f00_0000));
     assert_type_eq!(E8M23!(0.0), E8M23<B0, U0, U0>);
     assert_type_eq!(E8M23!(-0.0), E8M23<B1, U0, U0>);
     assert_type_eq!(E8M23!(f32::MAX), E8M23<B0, U254, U8388607>);
 
     #[test]
     fn reads_minimum_subnormal() {
-        type Subnormal = E8M23!(bits 0x0000_0001);
+        type Subnormal = E8M23!(bits, 0x0000_0001);
         assert_eq!(Subnormal::VALUE.to_bits(), 1);
     }
 
@@ -59,7 +59,7 @@ mod encoding {
         type Half = E8M23<B0, U126, U0>;
         assert_type_eq!(Half, F32<B0, U126, U0>);
         assert_type_eq!(Half, F32!(0.5));
-        assert_type_eq!(Half, F32!(bits 0x3f00_0000));
+        assert_type_eq!(Half, F32!(bits, 0x3f00_0000));
         assert_eq!(<Half as F32Ty>::BITS, 0x3f00_0000);
     }
 }
@@ -93,7 +93,7 @@ mod comparison {
 
         check::<E8M23!(0.1), E8M23!(0.2)>();
         check::<E8M23!(-1.999_999_9), E8M23!(-2.0)>();
-        check::<E8M23!(f32::MIN_POSITIVE), E8M23!(bits 0x007f_ffff)>();
+        check::<E8M23!(f32::MIN_POSITIVE), E8M23!(bits, 0x007f_ffff)>();
     }
 }
 

@@ -75,7 +75,7 @@ where
 /// constant expression.
 ///
 /// `E11M52!(value)` uses the bit pattern of an `f64` expression.
-/// `E11M52!(bits value)` takes the original `u64` encoding, including signed zero
+/// `E11M52!(bits, value)` takes the original `u64` encoding, including signed zero
 /// and NaN payloads. [`F64!`](macro@crate::F64) is an alias for this macro.
 ///
 /// ```
@@ -89,11 +89,11 @@ where
 ///
 /// ```compile_fail
 /// use typefloat::formats::{E11M52, E11M52Ty};
-/// let _ = <E11M52!(bits 0x1_0000_0000_0000_0000) as E11M52Ty>::BITS;
+/// let _ = <E11M52!(bits, 0x1_0000_0000_0000_0000) as E11M52Ty>::BITS;
 /// ```
 #[macro_export]
 macro_rules! E11M52 {
-    (bits $bits:expr $(,)?) => {
+    (bits, $bits:expr $(,)?) => {
         $crate::__float_bits!(E11M52, ::core::primitive::u64, $bits;
             63;
             62, 61, 60, 59, 58, 57, 56, 55, 54, 53, 52;
@@ -105,7 +105,7 @@ macro_rules! E11M52 {
     };
 
     ($value:expr $(,)?) => {
-        $crate::E11M52!(bits {
+        $crate::E11M52!(bits, {
             let value: ::core::primitive::f64 = $value;
             value.to_bits()
         })

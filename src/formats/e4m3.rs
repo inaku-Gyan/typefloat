@@ -81,14 +81,14 @@ where
 /// produce the canonical NaN `0x7f`.
 /// `E4M3!(saturating, value)` uses the same rounding and clamps infinities
 /// and magnitudes beyond the finite range to the signed finite endpoints.
-/// `E4M3!(bits value)` takes the original `u8` encoding, including signed
+/// `E4M3!(bits, value)` takes the original `u8` encoding, including signed
 /// zeros and both NaN encodings.
 ///
 /// ```
 /// use typefloat::formats::{E4M3, E4M3Ty};
 /// use typefloat::typenum::{Sum, assert_type_eq};
 ///
-/// type Max = E4M3!(bits 0x7e);
+/// type Max = E4M3!(bits, 0x7e);
 /// assert_type_eq!(E4M3!(464.0), Max);
 /// assert_type_eq!(Sum<Max, E4M3!(16.0)>, Max);
 /// assert_eq!(Max::VALUE, 448.0);
@@ -96,11 +96,11 @@ where
 ///
 /// ```compile_fail
 /// use typefloat::formats::{E4M3, E4M3Ty};
-/// let _ = <E4M3!(bits 0x100) as E4M3Ty>::BITS;
+/// let _ = <E4M3!(bits, 0x100) as E4M3Ty>::BITS;
 /// ```
 #[macro_export]
 macro_rules! E4M3 {
-    (bits $bits:expr $(,)?) => {
+    (bits, $bits:expr $(,)?) => {
         $crate::__float_bits!(E4M3, ::core::primitive::u8, $bits;
             7;
             6, 5, 4, 3;
@@ -109,11 +109,11 @@ macro_rules! E4M3 {
     };
 
     (saturating, $value:expr $(,)?) => {
-        $crate::E4M3!(bits $crate::__private::e4m3_bits_from_f32($value, true))
+        $crate::E4M3!(bits, $crate::__private::e4m3_bits_from_f32($value, true))
     };
 
     ($value:expr $(,)?) => {
-        $crate::E4M3!(bits $crate::__private::e4m3_bits_from_f32($value, false))
+        $crate::E4M3!(bits, $crate::__private::e4m3_bits_from_f32($value, false))
     };
 }
 

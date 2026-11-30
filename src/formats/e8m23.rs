@@ -75,7 +75,7 @@ where
 /// constant expression.
 ///
 /// `E8M23!(value)` uses the bit pattern of an `f32` expression.
-/// `E8M23!(bits value)` takes the original `u32` encoding, including signed zero
+/// `E8M23!(bits, value)` takes the original `u32` encoding, including signed zero
 /// and NaN payloads.
 ///
 /// ```
@@ -84,18 +84,18 @@ where
 ///
 /// type Half = E8M23!(0.5);
 /// type Quarter = Prod<Half, Half>;
-/// assert_type_eq!(Quarter, E8M23!(bits 0x3e80_0000));
+/// assert_type_eq!(Quarter, E8M23!(bits, 0x3e80_0000));
 /// assert_eq!(Quarter::BITS, 0x3e80_0000);
 /// assert_eq!(Quarter::VALUE, 0.25);
 /// ```
 ///
 /// ```compile_fail
 /// use typefloat::formats::{E8M23, E8M23Ty};
-/// let _ = <E8M23!(bits 0x1_0000_0000) as E8M23Ty>::BITS;
+/// let _ = <E8M23!(bits, 0x1_0000_0000) as E8M23Ty>::BITS;
 /// ```
 #[macro_export]
 macro_rules! E8M23 {
-    (bits $bits:expr $(,)?) => {
+    (bits, $bits:expr $(,)?) => {
         $crate::__float_bits!(E8M23, ::core::primitive::u32, $bits;
             31;
             30, 29, 28, 27, 26, 25, 24, 23;
@@ -105,7 +105,7 @@ macro_rules! E8M23 {
     };
 
     ($value:expr $(,)?) => {
-        $crate::E8M23!(bits {
+        $crate::E8M23!(bits, {
             let value: ::core::primitive::f32 = $value;
             value.to_bits()
         })

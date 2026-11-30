@@ -80,7 +80,7 @@ where
 /// signed infinity on overflow and `0x7e` for NaN.
 /// `E5M2!(saturating, value)` uses the same rounding and clamps infinities
 /// and magnitudes beyond the finite range to the signed finite endpoints.
-/// `E5M2!(bits value)` takes the original `u8` encoding, including signed zero
+/// `E5M2!(bits, value)` takes the original `u8` encoding, including signed zero
 /// and NaN payloads.
 ///
 /// ```
@@ -89,18 +89,18 @@ where
 ///
 /// type Half = E5M2!(0.5);
 /// type Quarter = Prod<Half, Half>;
-/// assert_type_eq!(Quarter, E5M2!(bits 0x34));
+/// assert_type_eq!(Quarter, E5M2!(bits, 0x34));
 /// assert_eq!(Quarter::BITS, 0x34);
 /// assert_eq!(Quarter::VALUE, 0.25);
 /// ```
 ///
 /// ```compile_fail
 /// use typefloat::formats::{E5M2, E5M2Ty};
-/// let _ = <E5M2!(bits 0x100) as E5M2Ty>::BITS;
+/// let _ = <E5M2!(bits, 0x100) as E5M2Ty>::BITS;
 /// ```
 #[macro_export]
 macro_rules! E5M2 {
-    (bits $bits:expr $(,)?) => {
+    (bits, $bits:expr $(,)?) => {
         $crate::__float_bits!(E5M2, ::core::primitive::u8, $bits;
             7;
             6, 5, 4, 3, 2;
@@ -109,11 +109,11 @@ macro_rules! E5M2 {
     };
 
     (saturating, $value:expr $(,)?) => {
-        $crate::E5M2!(bits $crate::__private::e5m2_bits_from_f32($value, true))
+        $crate::E5M2!(bits, $crate::__private::e5m2_bits_from_f32($value, true))
     };
 
     ($value:expr $(,)?) => {
-        $crate::E5M2!(bits $crate::__private::e5m2_bits_from_f32($value, false))
+        $crate::E5M2!(bits, $crate::__private::e5m2_bits_from_f32($value, false))
     };
 }
 

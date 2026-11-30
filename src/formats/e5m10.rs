@@ -78,7 +78,7 @@ where
 ///
 /// `E5M10!(value)` rounds an `f32` expression to nearest, ties to even, with
 /// signed infinity on overflow and `0x7e00` for NaN.
-/// `E5M10!(bits value)` takes the original `u16` encoding, including signed zero
+/// `E5M10!(bits, value)` takes the original `u16` encoding, including signed zero
 /// and NaN payloads. [`F16!`](macro@crate::F16) is an alias for this macro.
 ///
 /// ```
@@ -87,18 +87,18 @@ where
 ///
 /// type Half = E5M10!(0.5);
 /// type Quarter = Prod<Half, Half>;
-/// assert_type_eq!(Quarter, E5M10!(bits 0x3400));
+/// assert_type_eq!(Quarter, E5M10!(bits, 0x3400));
 /// assert_eq!(Quarter::BITS, 0x3400);
 /// assert_eq!(Quarter::VALUE, 0.25);
 /// ```
 ///
 /// ```compile_fail
 /// use typefloat::formats::{E5M10, E5M10Ty};
-/// let _ = <E5M10!(bits 0x1_0000) as E5M10Ty>::BITS;
+/// let _ = <E5M10!(bits, 0x1_0000) as E5M10Ty>::BITS;
 /// ```
 #[macro_export]
 macro_rules! E5M10 {
-    (bits $bits:expr $(,)?) => {
+    (bits, $bits:expr $(,)?) => {
         $crate::__float_bits!(E5M10, ::core::primitive::u16, $bits;
             15;
             14, 13, 12, 11, 10;
@@ -107,7 +107,7 @@ macro_rules! E5M10 {
     };
 
     ($value:expr $(,)?) => {
-        $crate::E5M10!(bits $crate::__private::e5m10_bits_from_f32($value))
+        $crate::E5M10!(bits, $crate::__private::e5m10_bits_from_f32($value))
     };
 }
 

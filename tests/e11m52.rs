@@ -43,12 +43,12 @@ mod encoding {
     assert_type_eq!(E11M52!(half(1.0)), E11M52<B0, U1022, U0>);
     assert_type_eq!(
         E11M52!(f64::from_bits(INPUT_NAN_BITS)),
-        E11M52!(bits INPUT_NAN_BITS)
+        E11M52!(bits, INPUT_NAN_BITS)
     );
 
     #[test]
     fn reads_minimum_subnormal() {
-        let value: f64 = <E11M52!(bits 1)>::VALUE;
+        let value: f64 = <E11M52!(bits, 1)>::VALUE;
         assert_eq!(value.to_bits(), 1);
     }
 
@@ -59,7 +59,7 @@ mod encoding {
         type Half = E11M52<B0, U1022, U0>;
         assert_type_eq!(Half, F64<B0, U1022, U0>);
         assert_type_eq!(Half, F64!(0.5));
-        assert_type_eq!(Half, F64!(bits 0x3fe0_0000_0000_0000));
+        assert_type_eq!(Half, F64!(bits, 0x3fe0_0000_0000_0000));
         assert_eq!(<Half as F64Ty>::BITS, 0x3fe0_0000_0000_0000);
     }
 }
@@ -173,8 +173,8 @@ mod division {
             left / right
         }
 
-        type Left = E11M52!(bits 0x3ffe_dcba_999a_bbba);
-        type Right = E11M52!(bits 0x3fef_7cde_ddfe_dfe7);
+        type Left = E11M52!(bits, 0x3ffe_dcba_999a_bbba);
+        type Right = E11M52!(bits, 0x3fef_7cde_ddfe_dfe7);
         type Expected = E11M52!(Left::VALUE / Right::VALUE);
 
         let _: Expected = divide(Left::new(), Right::new());
