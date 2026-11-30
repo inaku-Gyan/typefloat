@@ -2,10 +2,13 @@
 //!
 //! Available with the `consts` feature, which is enabled by default.
 //!
+//! The aliases [`f16`](mod@f16), [`bf16`], [`f32`](mod@f32), and [`f64`](mod@f64)
+//! refer to [`e5m10`], [`e8m7`], [`e8m23`], and [`e11m52`], respectively.
+//!
 //! ```
-//! use typefloat::F32Ty;
-//! use typefloat::formats::consts::e8m23::{PI, TAU};
-//! use typefloat::typenum::{Sum, assert_type_eq};
+//! use typefloat::formats::consts::f32::{PI, TAU};
+//! use typefloat::typenum::assert_type_eq;
+//! use typefloat::{F32Ty, Sum};
 //!
 //! type FullTurn = Sum<PI, PI>;
 //! assert_type_eq!(FullTurn, TAU);
@@ -54,3 +57,5 @@ pub mod e5m10;
 pub mod e5m2;
 pub mod e8m23;
 pub mod e8m7;
+
+pub use {e5m10 as f16, e8m7 as bf16, e8m23 as f32, e11m52 as f64};

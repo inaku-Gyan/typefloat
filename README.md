@@ -43,14 +43,16 @@ primitive float (`f64` for binary64 and `f32` for the other formats).
 The `consts` feature enables `typefloat::formats::consts` by default. Set
 `default-features = false` in the dependency declaration to omit the module.
 
-The module provides constants as types, grouped by format.
+The module provides constants as types, grouped by format. Use the module
+aliases `f16`, `bf16`, `f32`, and `f64` for binary16, bfloat16, binary32, and
+binary64.
 `MIN` and `MAX` give the finite endpoints. `MIN_POSITIVE` is the smallest
 positive normal value, and `MIN_POSITIVE_SUBNORMAL` is the smallest positive
 value. `NAN` is the format's canonical arithmetic NaN. Mathematical constants
 use rounding to nearest, ties to even.
 
 ```rust
-use typefloat::formats::consts::e8m23::{PI, TAU};
+use typefloat::formats::consts::f32::{PI, TAU};
 use typefloat::typenum::assert_type_eq;
 use typefloat::{F32Ty, Sum};
 
