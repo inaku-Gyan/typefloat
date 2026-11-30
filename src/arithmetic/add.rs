@@ -99,7 +99,7 @@ pub trait AlignmentShift<M> {
     type Output;
 }
 
-// Binary32 needs shifts up to p + 1. Selecting a concrete distance here also
+// E8M23 needs shifts up to p + 1. Selecting a concrete distance here also
 // lets rustc defer the shift while it is still inferring the other operand.
 macro_rules! alignment_shifts {
     ($($distance:ident),+ $(,)?) => {

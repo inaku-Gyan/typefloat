@@ -5,8 +5,9 @@
 //! raw bits. Addition and multiplication compute canonical result types with
 //! [`core::ops::Add`] and [`core::ops::Mul`].
 //!
-//! Binary32 also has the names [`E8M23`](type@E8M23), [`E8M23!`](macro@E8M23),
-//! and [`E8M23Ty`], for its 8 exponent bits and 23 trailing fraction bits.
+//! The IEEE 754 binary32 format is named [`E8M23`](type@E8M23) for its 8 exponent
+//! bits and 23 trailing fraction bits. `F32` aliases that type, [`F32!`](macro@F32)
+//! aliases [`E8M23!`](macro@E8M23), and `F32Ty` aliases [`E8M23Ty`].
 //!
 //! ```
 //! use typefloat::{E5M2, E5M2Ty, E8M23, F32, F32Ty, typenum::{Prod, Sum, assert_type_eq}};
@@ -34,8 +35,8 @@ mod float;
 mod formats;
 mod macros;
 
-pub use self::{F32 as E8M23, F32Ty as E8M23Ty};
-pub use formats::{E5M2, E5M2Ty, F32, F32Ty};
+pub use self::{E8M23 as F32, E8M23Ty as F32Ty};
+pub use formats::{E5M2, E5M2Ty, E8M23, E8M23Ty};
 pub use typenum;
 
 #[doc(hidden)]
