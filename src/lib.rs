@@ -10,8 +10,9 @@
 //! [`typenum::AbsVal`].
 //!
 //! The modules in [`formats`] each provide a type, constructor macro, and value
-//! trait. These names are also available at the crate root. IEEE binary16 and
-//! bfloat16 also have the aliases [`F16`](type@F16) and [`BF16`](type@BF16).
+//! trait. These names are also available at the crate root. Binary16, bfloat16,
+//! and binary64 also have the aliases [`F16`](type@F16), [`BF16`](type@BF16),
+//! and [`F64`](type@F64).
 //!
 //! The IEEE 754 binary32 format is named [`E8M23`](type@E8M23) for its 8 exponent
 //! bits and 23 trailing fraction bits. `F32` aliases that type, [`F32!`](macro@F32)
@@ -47,6 +48,7 @@ mod macros;
 
 pub use self::{
     E5M10 as F16, E5M10Ty as F16Ty, E8M7 as BF16, E8M7Ty as BF16Ty, E8M23 as F32, E8M23Ty as F32Ty,
+    E11M52 as F64, E11M52Ty as F64Ty,
 };
 // The format modules import these names with the constructors exported at the root.
 pub use formats::{
@@ -54,14 +56,16 @@ pub use formats::{
     e5m10::encoding::{E5M10, E5M10Ty},
     e8m7::encoding::{E8M7, E8M7Ty},
     e8m23::encoding::{E8M23, E8M23Ty},
+    e11m52::encoding::{E11M52, E11M52Ty},
 };
 pub use typenum;
 
 #[doc(hidden)]
 pub mod __private {
+    pub use crate::float::AppendBit;
     pub use crate::formats::{
         e5m2::encoding::e5m2_bits_from_f32, e5m10::encoding::e5m10_bits_from_f32,
         e8m7::encoding::e8m7_bits_from_f32,
     };
-    pub use crate::macros::{AppendBit, ConstBit, ToBit};
+    pub use crate::macros::{ConstBit, ToBit};
 }

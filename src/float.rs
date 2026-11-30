@@ -1,5 +1,5 @@
 use core::marker::PhantomData;
-use typenum::{B1, Bit, Integer, IsLess, IsLessOrEqual, NonZero, U0, U1, UInt, Unsigned};
+use typenum::{B0, B1, Bit, Integer, IsLess, IsLessOrEqual, NonZero, U0, U1, UInt, Unsigned};
 
 pub struct Float<Fmt, S, E, F>(PhantomData<(Fmt, S, E, F)>)
 where
@@ -72,3 +72,20 @@ trait CanonicalUnsigned: Unsigned {}
 impl CanonicalUnsigned for U0 {}
 impl CanonicalUnsigned for U1 {}
 impl<U, B, L: Bit> CanonicalUnsigned for UInt<UInt<U, B>, L> where UInt<U, B>: CanonicalUnsigned {}
+
+pub trait AppendBit<B: Bit> {
+    type Output: Unsigned;
+}
+
+// Starting at U0 and skipping leading zeros produces a canonical UInt.
+impl AppendBit<B0> for U0 {
+    type Output = U0;
+}
+
+impl AppendBit<B1> for U0 {
+    type Output = U1;
+}
+
+impl<U: Unsigned, B: Bit, L: Bit> AppendBit<L> for UInt<U, B> {
+    type Output = UInt<Self, L>;
+}

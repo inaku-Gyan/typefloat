@@ -9,7 +9,7 @@ mod encoding {
     use super::{ARITHMETIC_NAN_BITS, E5M10, E5M10Ty, INPUT_NAN_BITS, common};
     use typefloat::typenum::{B0, U0, U14, assert_type_eq};
 
-    common::check_encoding!(E5M10, u16;
+    common::check_encoding!(E5M10, u16, f32;
         half = 0x3800,
         negative_zero = 0x8000,
         nan_bits = INPUT_NAN_BITS,
@@ -64,14 +64,14 @@ mod encoding {
 mod sign {
     use super::{E5M10, INPUT_NAN_BITS, common};
 
-    common::check_sign!(E5M10; INPUT_NAN_BITS, 0x7cab);
+    common::check_sign!(E5M10, f32; INPUT_NAN_BITS, 0x7cab);
 }
 
 mod addition {
     use super::{ARITHMETIC_NAN_BITS, E5M10, E5M10Ty, INPUT_NAN_BITS, common};
     use typefloat::typenum::{Sum, assert_type_eq};
 
-    common::check_addition!(E5M10, E5M10Ty; INPUT_NAN_BITS, ARITHMETIC_NAN_BITS);
+    common::check_addition!(E5M10, E5M10Ty, f32; INPUT_NAN_BITS, ARITHMETIC_NAN_BITS);
 
     assert_type_eq!(Sum<E5M10!(1.0), E5M10!(bits 0x1000)>, E5M10!(1.0));
     assert_type_eq!(Sum<E5M10!(bits 0x03ff), E5M10!(bits 1)>, E5M10!(bits 0x0400));
@@ -81,7 +81,7 @@ mod subtraction {
     use super::{ARITHMETIC_NAN_BITS, E5M10, E5M10Ty, INPUT_NAN_BITS, common};
     use typefloat::typenum::{Diff, assert_type_eq};
 
-    common::check_subtraction!(E5M10, E5M10Ty; INPUT_NAN_BITS, ARITHMETIC_NAN_BITS);
+    common::check_subtraction!(E5M10, E5M10Ty, f32; INPUT_NAN_BITS, ARITHMETIC_NAN_BITS);
 
     assert_type_eq!(Diff<E5M10!(1.0), E5M10!(bits 0x0c00)>, E5M10!(1.0));
     assert_type_eq!(Diff<E5M10!(1.0), E5M10!(bits 0x0c01)>, E5M10!(bits 0x3bff));
@@ -91,7 +91,7 @@ mod multiplication {
     use super::{ARITHMETIC_NAN_BITS, E5M10, E5M10Ty, INPUT_NAN_BITS, common};
     use typefloat::typenum::{Prod, assert_type_eq};
 
-    common::check_multiplication!(E5M10, E5M10Ty; INPUT_NAN_BITS, ARITHMETIC_NAN_BITS);
+    common::check_multiplication!(E5M10, E5M10Ty, f32; INPUT_NAN_BITS, ARITHMETIC_NAN_BITS);
 
     assert_type_eq!(Prod<E5M10!(bits 3), E5M10!(0.5)>, E5M10!(bits 2));
     assert_type_eq!(Prod<E5M10!(bits 0x7bff), E5M10!(-2.0)>, E5M10!(bits 0xfc00));
@@ -101,7 +101,7 @@ mod division {
     use super::{ARITHMETIC_NAN_BITS, E5M10, E5M10Ty, INPUT_NAN_BITS, common};
     use typefloat::typenum::{Quot, assert_type_eq};
 
-    common::check_division!(E5M10, E5M10Ty; INPUT_NAN_BITS, ARITHMETIC_NAN_BITS);
+    common::check_division!(E5M10, E5M10Ty, f32; INPUT_NAN_BITS, ARITHMETIC_NAN_BITS);
 
     assert_type_eq!(Quot<E5M10!(1.0), E5M10!(3.0)>, E5M10!(bits 0x3555));
     assert_type_eq!(Quot<E5M10!(bits 0x8001), E5M10!(2.0)>, E5M10!(-0.0));

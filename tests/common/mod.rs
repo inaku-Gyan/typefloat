@@ -1,5 +1,5 @@
 macro_rules! check_encoding {
-    ($float:ident, $word:ty;
+    ($float:ident, $word:ty, $primitive:ident;
         half = $half_bits:literal,
         negative_zero = $negative_zero_bits:literal,
         nan_bits = $nan_bits:expr,
@@ -17,7 +17,8 @@ macro_rules! check_encoding {
             assert_eq!(half_bits, $half_bits);
             assert_eq!(Half::VALUE, 0.5);
             assert_eq!(NegativeZero::BITS, $negative_zero_bits);
-            assert_eq!(NegativeZero::VALUE.to_bits(), 0x8000_0000);
+            let negative_zero: $primitive = -0.0;
+            assert_eq!(NegativeZero::VALUE.to_bits(), negative_zero.to_bits());
             assert_eq!(Nan::BITS, $nan_bits);
             assert_eq!(Nan::VALUE.to_bits(), $nan_value_bits);
         }
@@ -25,7 +26,7 @@ macro_rules! check_encoding {
 }
 
 macro_rules! check_addition {
-    ($float:ident, $float_ty:ident; $nan_bits:expr, $arithmetic_nan_bits:expr) => {
+    ($float:ident, $float_ty:ident, $primitive:ident; $nan_bits:expr, $arithmetic_nan_bits:expr) => {
         #[test]
         fn generic_sum_reduces_to_the_expected_type() {
             use core::ops::Add;
@@ -62,8 +63,8 @@ macro_rules! check_addition {
         fn infinities_and_nans() {
             use typefloat::typenum::{Sum, assert_type_eq};
 
-            type Infinity = $float!(f32::INFINITY);
-            type NegativeInfinity = $float!(f32::NEG_INFINITY);
+            type Infinity = $float!($primitive::INFINITY);
+            type NegativeInfinity = $float!($primitive::NEG_INFINITY);
             type NegativeThree = $float!(-3.0);
             type Nan = $float! { bits $nan_bits };
             type ArithmeticNan = $float! { bits $arithmetic_nan_bits };
@@ -80,7 +81,7 @@ macro_rules! check_addition {
 }
 
 macro_rules! check_multiplication {
-    ($float:ident, $float_ty:ident; $nan_bits:expr, $arithmetic_nan_bits:expr) => {
+    ($float:ident, $float_ty:ident, $primitive:ident; $nan_bits:expr, $arithmetic_nan_bits:expr) => {
         #[test]
         fn generic_product_reduces_to_the_expected_type() {
             use core::ops::Mul;
@@ -113,8 +114,8 @@ macro_rules! check_multiplication {
         fn infinities_and_nans() {
             use typefloat::typenum::{Prod, assert_type_eq};
 
-            type Infinity = $float!(f32::INFINITY);
-            type NegativeInfinity = $float!(f32::NEG_INFINITY);
+            type Infinity = $float!($primitive::INFINITY);
+            type NegativeInfinity = $float!($primitive::NEG_INFINITY);
             type NegativeThree = $float!(-3.0);
             type Nan = $float! { bits $nan_bits };
             type ArithmeticNan = $float! { bits $arithmetic_nan_bits };
@@ -132,7 +133,7 @@ macro_rules! check_multiplication {
 }
 
 macro_rules! check_sign {
-    ($float:ident; $negative_nan_bits:expr, $positive_nan_bits:literal) => {
+    ($float:ident, $primitive:ident; $negative_nan_bits:expr, $positive_nan_bits:literal) => {
         type NegativeNan = $float! { bits $negative_nan_bits };
         type PositiveNan = $float! { bits $positive_nan_bits };
 
@@ -146,7 +147,10 @@ macro_rules! check_sign {
             assert_type_eq!(Negate<Negative>, Positive);
             assert_type_eq!(Negate<$float!(0.0)>, $float!(-0.0));
             assert_type_eq!(Negate<$float!(-0.0)>, $float!(0.0));
-            assert_type_eq!(Negate<$float!(f32::INFINITY)>, $float!(f32::NEG_INFINITY));
+            assert_type_eq!(
+                Negate<$float!($primitive::INFINITY)>,
+                $float!($primitive::NEG_INFINITY)
+            );
             assert_type_eq!(Negate<NegativeNan>, PositiveNan);
             assert_type_eq!(Negate<PositiveNan>, NegativeNan);
         }
@@ -158,7 +162,10 @@ macro_rules! check_sign {
             assert_type_eq!(AbsVal<$float!(-1.5)>, $float!(1.5));
             assert_type_eq!(AbsVal<$float!(1.5)>, $float!(1.5));
             assert_type_eq!(AbsVal<$float!(-0.0)>, $float!(0.0));
-            assert_type_eq!(AbsVal<$float!(f32::NEG_INFINITY)>, $float!(f32::INFINITY));
+            assert_type_eq!(
+                AbsVal<$float!($primitive::NEG_INFINITY)>,
+                $float!($primitive::INFINITY)
+            );
             assert_type_eq!(AbsVal<NegativeNan>, PositiveNan);
             assert_type_eq!(AbsVal<PositiveNan>, PositiveNan);
         }
@@ -166,7 +173,7 @@ macro_rules! check_sign {
 }
 
 macro_rules! check_subtraction {
-    ($float:ident, $float_ty:ident; $nan_bits:expr, $arithmetic_nan_bits:expr) => {
+    ($float:ident, $float_ty:ident, $primitive:ident; $nan_bits:expr, $arithmetic_nan_bits:expr) => {
         #[test]
         fn generic_difference_reduces_to_the_expected_type() {
             use core::ops::Sub;
@@ -200,8 +207,8 @@ macro_rules! check_subtraction {
         fn infinities_and_nans() {
             use typefloat::typenum::{Diff, assert_type_eq};
 
-            type Infinity = $float!(f32::INFINITY);
-            type NegativeInfinity = $float!(f32::NEG_INFINITY);
+            type Infinity = $float!($primitive::INFINITY);
+            type NegativeInfinity = $float!($primitive::NEG_INFINITY);
             type Three = $float!(3.0);
             type Nan = $float! { bits $nan_bits };
             type ArithmeticNan = $float! { bits $arithmetic_nan_bits };
@@ -218,7 +225,7 @@ macro_rules! check_subtraction {
 }
 
 macro_rules! check_division {
-    ($float:ident, $float_ty:ident; $nan_bits:expr, $arithmetic_nan_bits:expr) => {
+    ($float:ident, $float_ty:ident, $primitive:ident; $nan_bits:expr, $arithmetic_nan_bits:expr) => {
         #[test]
         fn generic_quotient_reduces_to_the_expected_type() {
             use core::ops::Div;
@@ -240,8 +247,8 @@ macro_rules! check_division {
 
             type Zero = $float!(0.0);
             type NegativeZero = $float!(-0.0);
-            type Infinity = $float!(f32::INFINITY);
-            type NegativeInfinity = $float!(f32::NEG_INFINITY);
+            type Infinity = $float!($primitive::INFINITY);
+            type NegativeInfinity = $float!($primitive::NEG_INFINITY);
             type Three = $float!(3.0);
             type NegativeThree = $float!(-3.0);
 
@@ -261,8 +268,8 @@ macro_rules! check_division {
 
             type Zero = $float!(0.0);
             type NegativeZero = $float!(-0.0);
-            type Infinity = $float!(f32::INFINITY);
-            type NegativeInfinity = $float!(f32::NEG_INFINITY);
+            type Infinity = $float!($primitive::INFINITY);
+            type NegativeInfinity = $float!($primitive::NEG_INFINITY);
             type Three = $float!(3.0);
             type Nan = $float! { bits $nan_bits };
             type ArithmeticNan = $float! { bits $arithmetic_nan_bits };

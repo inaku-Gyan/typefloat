@@ -2,8 +2,8 @@ const F32_FRACTION_BITS: u32 = 23;
 const F32_EXPONENT_BIAS: i32 = 127;
 const F32_FRACTION_MASK: u32 = (1 << F32_FRACTION_BITS) - 1;
 
-// Narrow to an IEEE-style binary encoding of at most 16 bits. The caller
-// supplies the format's fixed NaN bit pattern.
+// Narrow to an IEEE-style binary encoding with at most 16 total bits and an
+// exponent no wider than f32's. The caller supplies the fixed NaN bit pattern.
 pub(super) const fn narrow_f32(
     value: f32,
     exponent_bits: u32,

@@ -1,13 +1,13 @@
-use core::ops::{Add, BitOr, BitXor, Div, Rem, Shl, Sub};
+use core::ops::{Add, BitXor, Div, Shl, Sub};
 use typenum::{
-    Bit, Cmp, Compare, Diff, Equal, Greater, Len, Length, Less, Mod, NonZero, Or, PInt, Quot,
-    Shleft, Sum, U0, U1, U2, Unsigned, Xor,
+    B0, B1, Bit, Cmp, Compare, Diff, Equal, Greater, Len, Length, Less, NonZero, PInt, Shleft, Sum,
+    U0, U1, UInt, Unsigned, Xor,
 };
 
 use super::{
     Decode, Decoded, EncodeSpecial, Finite, Infinity, NaN, Special, Zero, round::RoundPack,
 };
-use crate::float::{Fields, Float, Format};
+use crate::float::{AppendBit, Fields, Float, Format};
 
 impl<Fmt, LS, LE, LF, RS, RE, RF> Div<Float<Fmt, RS, RE, RF>> for Float<Fmt, LS, LE, LF>
 where
@@ -95,58 +95,79 @@ pub trait ScaledDivide<Divisor, FractionBits> {
     type Output;
 }
 
-type InitialParts<L, R> = <Compare<L, R> as InitialQuotient<L, R>>::Output;
-type FirstChunk<Bits> = Quot<Bits, U2>;
-type SecondChunk<Bits> = Diff<Bits, FirstChunk<Bits>>;
-type FirstParts<L, R, Bits> = <InitialParts<L, R> as ExtendQuotient<R, FirstChunk<Bits>>>::Output;
+type QuotientWithBit<Q, N, D> = <Compare<N, D> as AppendQuotientBit<Q, N, D>>::Output;
 
 impl<L, R, Bits> ScaledDivide<R, Bits> for L
 where
     L: Cmp<R>,
-    Compare<L, R>: InitialQuotient<L, R>,
-    Bits: Div<U2> + Sub<FirstChunk<Bits>>,
-    InitialParts<L, R>: ExtendQuotient<R, FirstChunk<Bits>>,
-    FirstParts<L, R, Bits>: ExtendQuotient<R, SecondChunk<Bits>>,
+    Compare<L, R>: AppendQuotientBit<U0, L, R>,
+    QuotientWithBit<U0, L, R>: ExtendQuotient<R, Bits>,
 {
-    // Divide a shifted remainder in each chunk to keep typenum's integer
-    // division within the default recursion limit for binary32.
-    type Output = <FirstParts<L, R, Bits> as ExtendQuotient<R, SecondChunk<Bits>>>::Output;
-}
-
-// Equal-width significands give an integer quotient of 0 or 1. Computing
-// it by comparison lets operand inference settle before dividing chunks.
-pub trait InitialQuotient<N, D> {
-    type Output;
-}
-
-impl<N, D> InitialQuotient<N, D> for Less {
-    type Output = (U0, N);
-}
-
-impl<N, D> InitialQuotient<N, D> for Equal {
-    type Output = (U1, U0);
-}
-
-impl<N: Sub<D>, D> InitialQuotient<N, D> for Greater {
-    type Output = (U1, Diff<N, D>);
+    // Equal-width significands make the integer quotient a single bit.
+    type Output = Extended<QuotientWithBit<U0, L, R>, R, Bits>;
 }
 
 pub trait ExtendQuotient<Divisor, Bits> {
     type Output;
 }
 
-impl<Q, R, D, K> ExtendQuotient<D, K> for (Q, R)
+type Extended<Parts, D, K> = <Parts as ExtendQuotient<D, K>>::Output;
+type TwiceExtended<Parts, D, K> = Extended<Extended<Parts, D, K>, D, K>;
+
+impl<Parts: NextQuotientBit<D>, D> ExtendQuotient<D, U1> for Parts {
+    type Output = <Parts as NextQuotientBit<D>>::Output;
+}
+
+// Generate the requested bits in two balanced halves. This keeps the
+// recursion over the bit count shallow for binary64 as well as smaller formats.
+impl<Parts, D, U, B> ExtendQuotient<D, UInt<UInt<U, B>, B0>> for Parts
 where
-    Q: Shl<K>,
-    R: Shl<K>,
-    Shleft<R, K>: Div<D> + Rem<D>,
-    Shleft<Q, K>: BitOr<Quot<Shleft<R, K>, D>>,
+    Parts: ExtendQuotient<D, UInt<U, B>>,
+    Extended<Parts, D, UInt<U, B>>: ExtendQuotient<D, UInt<U, B>>,
 {
-    // R < D, so the new quotient digit fits in K bits.
-    type Output = (
-        Or<Shleft<Q, K>, Quot<Shleft<R, K>, D>>,
-        Mod<Shleft<R, K>, D>,
-    );
+    type Output = TwiceExtended<Parts, D, UInt<U, B>>;
+}
+
+impl<Parts, D, U, B> ExtendQuotient<D, UInt<UInt<U, B>, B1>> for Parts
+where
+    Parts: ExtendQuotient<D, UInt<U, B>>,
+    Extended<Parts, D, UInt<U, B>>: ExtendQuotient<D, UInt<U, B>>,
+    TwiceExtended<Parts, D, UInt<U, B>>: NextQuotientBit<D>,
+{
+    type Output = <TwiceExtended<Parts, D, UInt<U, B>> as NextQuotientBit<D>>::Output;
+}
+
+pub trait NextQuotientBit<D> {
+    type Output;
+}
+
+type Doubled<R> = Shleft<R, B1>;
+
+impl<Q, R, D> NextQuotientBit<D> for (Q, R)
+where
+    R: Shl<B1>,
+    Doubled<R>: Cmp<D>,
+    Compare<Doubled<R>, D>: AppendQuotientBit<Q, Doubled<R>, D>,
+{
+    // The remainder is less than D. Doubling it produces a numerator
+    // below 2D, so one comparison determines the next bit and remainder.
+    type Output = QuotientWithBit<Q, Doubled<R>, D>;
+}
+
+pub trait AppendQuotientBit<Q, N, D> {
+    type Output;
+}
+
+impl<Q: AppendBit<B0>, N, D> AppendQuotientBit<Q, N, D> for Less {
+    type Output = (<Q as AppendBit<B0>>::Output, N);
+}
+
+impl<Q: AppendBit<B1>, N, D> AppendQuotientBit<Q, N, D> for Equal {
+    type Output = (<Q as AppendBit<B1>>::Output, U0);
+}
+
+impl<Q: AppendBit<B1>, N: Sub<D>, D> AppendQuotientBit<Q, N, D> for Greater {
+    type Output = (<Q as AppendBit<B1>>::Output, Diff<N, D>);
 }
 
 impl<Fmt: Format, S: Bit, L, R, E, M> Divide<Fmt, S> for (Finite<L, E, M>, Special<Zero, R>) {

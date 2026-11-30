@@ -27,6 +27,7 @@ For a sibling checkout, add `typefloat = { path = "../typefloat" }` under
 
 | Format | Module | Type | Constructor | Trait | `BITS` |
 | --- | --- | --- | --- | --- | --- |
+| IEEE 754 binary64 | `formats::e11m52` | `E11M52` | `E11M52!` | `E11M52Ty` | `u64` |
 | IEEE 754 binary32 | `formats::e8m23` | `E8M23` | `E8M23!` | `E8M23Ty` | `u32` |
 | IEEE 754 binary16 | `formats::e5m10` | `E5M10` | `E5M10!` | `E5M10Ty` | `u16` |
 | bfloat16 | `formats::e8m7` | `E8M7` | `E8M7!` | `E8M7Ty` | `u16` |
@@ -34,13 +35,15 @@ For a sibling checkout, add `typefloat = { path = "../typefloat" }` under
 
 The types, constructors, and traits are also available at the crate root.
 Binary32 has the aliases `F32`, `F32!`, and `F32Ty`. Binary16 and bfloat16
-have corresponding `F16` and `BF16` aliases. The format traits expose `BITS`
-for the raw encoding and `VALUE` as an `f32`.
+have corresponding `F16` and `BF16` aliases, and binary64 has `F64`, `F64!`,
+and `F64Ty`. The format traits expose `BITS` for the raw encoding and `VALUE`
+as a primitive float. Binary64 uses `f64` and the other formats use `f32`.
 
-The constructor macros accept concrete constant `f32` expressions. `E8M23!`
-uses their bit pattern directly. `E5M2!`, `F16!`, and `BF16!` round to the
-destination format. The `bits` form preserves the supplied encoding, including
-signed zeros and NaN payloads.
+The constructor macros accept concrete constant expressions. `F64!` and
+`F32!` use the bit pattern of an `f64` and `f32` expression respectively.
+`E5M2!`, `F16!`, and `BF16!` round an `f32` to the destination format. The
+`bits` form preserves the supplied encoding, including signed zeros and NaN
+payloads.
 
 Same-format addition, subtraction, multiplication, and division use `core::ops`
 traits and the re-exported `typenum` aliases `Sum`, `Diff`, `Prod`, and `Quot`.
@@ -50,9 +53,10 @@ preserve the exponent and fraction bits, including NaN payloads.
 Binary arithmetic and conversion to narrower formats round to nearest, ties to even.
 Arithmetic supports subnormals, signed zeros, and infinities. Overflow
 produces signed infinity. Arithmetic NaNs, including for `0 / 0` and `∞ / ∞`,
-use `0x7fc0_0000` for binary32, `0x7e00` for binary16, `0x7fc0` for bfloat16,
-and `0x7e` for E5M2. Conversion of an `f32` NaN to a narrower format uses
-the corresponding fixed encoding.
+use `0x7ff8_0000_0000_0000` for binary64, `0x7fc0_0000` for binary32,
+`0x7e00` for binary16, `0x7fc0` for bfloat16, and `0x7e` for E5M2.
+Conversion of an `f32` NaN to a narrower format uses the corresponding
+fixed encoding.
 
 ## Development
 

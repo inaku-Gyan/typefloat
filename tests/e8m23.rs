@@ -9,7 +9,7 @@ mod encoding {
     use super::{E8M23, E8M23Ty, INPUT_NAN_BITS, common};
     use typefloat::typenum::{B0, B1, U0, U126, U254, U8388607, assert_type_eq};
 
-    common::check_encoding!(E8M23, u32;
+    common::check_encoding!(E8M23, u32, f32;
         half = 0x3f00_0000,
         negative_zero = 0x8000_0000,
         nan_bits = INPUT_NAN_BITS,
@@ -47,14 +47,14 @@ mod encoding {
 mod sign {
     use super::{E8M23, INPUT_NAN_BITS, common};
 
-    common::check_sign!(E8M23; INPUT_NAN_BITS, 0x7f85_4321);
+    common::check_sign!(E8M23, f32; INPUT_NAN_BITS, 0x7f85_4321);
 }
 
 mod addition {
     use super::{ARITHMETIC_NAN_BITS, E8M23, E8M23Ty, INPUT_NAN_BITS, common};
     use typefloat::typenum::{Sum, assert_type_eq};
 
-    common::check_addition!(E8M23, E8M23Ty; INPUT_NAN_BITS, ARITHMETIC_NAN_BITS);
+    common::check_addition!(E8M23, E8M23Ty, f32; INPUT_NAN_BITS, ARITHMETIC_NAN_BITS);
 
     macro_rules! matches_native_sum {
         ($left:expr, $right:expr) => {
@@ -83,7 +83,7 @@ mod subtraction {
     use super::{ARITHMETIC_NAN_BITS, E8M23, E8M23Ty, INPUT_NAN_BITS, common};
     use typefloat::typenum::{Diff, assert_type_eq};
 
-    common::check_subtraction!(E8M23, E8M23Ty; INPUT_NAN_BITS, ARITHMETIC_NAN_BITS);
+    common::check_subtraction!(E8M23, E8M23Ty, f32; INPUT_NAN_BITS, ARITHMETIC_NAN_BITS);
 
     macro_rules! matches_native_difference {
         ($left:expr, $right:expr) => {
@@ -102,7 +102,7 @@ mod multiplication {
     use super::{ARITHMETIC_NAN_BITS, E8M23, E8M23Ty, INPUT_NAN_BITS, common};
     use typefloat::typenum::{Prod, assert_type_eq};
 
-    common::check_multiplication!(E8M23, E8M23Ty; INPUT_NAN_BITS, ARITHMETIC_NAN_BITS);
+    common::check_multiplication!(E8M23, E8M23Ty, f32; INPUT_NAN_BITS, ARITHMETIC_NAN_BITS);
 
     macro_rules! matches_native_product {
         ($left:expr, $right:expr) => {
@@ -125,7 +125,7 @@ mod division {
     use super::{ARITHMETIC_NAN_BITS, E8M23, E8M23Ty, INPUT_NAN_BITS, common};
     use typefloat::typenum::{Quot, assert_type_eq};
 
-    common::check_division!(E8M23, E8M23Ty; INPUT_NAN_BITS, ARITHMETIC_NAN_BITS);
+    common::check_division!(E8M23, E8M23Ty, f32; INPUT_NAN_BITS, ARITHMETIC_NAN_BITS);
 
     macro_rules! matches_native_quotient {
         ($left:expr, $right:expr) => {

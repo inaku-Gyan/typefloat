@@ -9,7 +9,7 @@ mod encoding {
     use super::{ARITHMETIC_NAN_BITS, E5M2, E5M2Ty, INPUT_NAN_BITS, common};
     use typefloat::typenum::{B0, U0, U14, assert_type_eq};
 
-    common::check_encoding!(E5M2, u8;
+    common::check_encoding!(E5M2, u8, f32;
         half = 0x38,
         negative_zero = 0x80,
         nan_bits = INPUT_NAN_BITS,
@@ -64,14 +64,14 @@ mod encoding {
 mod sign {
     use super::{E5M2, INPUT_NAN_BITS, common};
 
-    common::check_sign!(E5M2; INPUT_NAN_BITS, 0x7d);
+    common::check_sign!(E5M2, f32; INPUT_NAN_BITS, 0x7d);
 }
 
 mod addition {
     use super::{ARITHMETIC_NAN_BITS, E5M2, E5M2Ty, INPUT_NAN_BITS, common};
     use typefloat::typenum::{Sum, assert_type_eq};
 
-    common::check_addition!(E5M2, E5M2Ty; INPUT_NAN_BITS, ARITHMETIC_NAN_BITS);
+    common::check_addition!(E5M2, E5M2Ty, f32; INPUT_NAN_BITS, ARITHMETIC_NAN_BITS);
 
     macro_rules! matches_sum_bits {
         ($left:ty, $right:ty, $bits:literal) => {
@@ -93,7 +93,7 @@ mod subtraction {
     use super::{ARITHMETIC_NAN_BITS, E5M2, E5M2Ty, INPUT_NAN_BITS, common};
     use typefloat::typenum::{Diff, assert_type_eq};
 
-    common::check_subtraction!(E5M2, E5M2Ty; INPUT_NAN_BITS, ARITHMETIC_NAN_BITS);
+    common::check_subtraction!(E5M2, E5M2Ty, f32; INPUT_NAN_BITS, ARITHMETIC_NAN_BITS);
 
     assert_type_eq!(Diff<E5M2!(1.0), E5M2!(0.0625)>, E5M2!(bits 0x3c));
     assert_type_eq!(Diff<E5M2!(1.0), E5M2!(0.078125)>, E5M2!(bits 0x3b));
@@ -105,7 +105,7 @@ mod multiplication {
     use super::{ARITHMETIC_NAN_BITS, E5M2, E5M2Ty, INPUT_NAN_BITS, common};
     use typefloat::typenum::{Prod, assert_type_eq};
 
-    common::check_multiplication!(E5M2, E5M2Ty; INPUT_NAN_BITS, ARITHMETIC_NAN_BITS);
+    common::check_multiplication!(E5M2, E5M2Ty, f32; INPUT_NAN_BITS, ARITHMETIC_NAN_BITS);
 
     macro_rules! matches_product_bits {
         ($left:ty, $right:ty, $bits:literal) => {
@@ -127,7 +127,7 @@ mod division {
     use super::{ARITHMETIC_NAN_BITS, E5M2, E5M2Ty, INPUT_NAN_BITS, common};
     use typefloat::typenum::{Quot, assert_type_eq};
 
-    common::check_division!(E5M2, E5M2Ty; INPUT_NAN_BITS, ARITHMETIC_NAN_BITS);
+    common::check_division!(E5M2, E5M2Ty, f32; INPUT_NAN_BITS, ARITHMETIC_NAN_BITS);
 
     macro_rules! matches_quotient_bits {
         ($left:ty, $right:ty, $bits:literal) => {

@@ -1,4 +1,4 @@
-use typenum::{B0, B1, Bit, U0, U1, UInt, Unsigned};
+use typenum::{B0, B1, Bit};
 
 pub struct ConstBit<const SET: bool>;
 
@@ -12,23 +12,6 @@ impl ToBit for ConstBit<false> {
 
 impl ToBit for ConstBit<true> {
     type Output = B1;
-}
-
-pub trait AppendBit<B: Bit> {
-    type Output: Unsigned;
-}
-
-// Starting at U0 and skipping leading zeros produces a canonical UInt.
-impl AppendBit<B0> for U0 {
-    type Output = U0;
-}
-
-impl AppendBit<B1> for U0 {
-    type Output = U1;
-}
-
-impl<U: Unsigned, B: Bit, L: Bit> AppendBit<L> for UInt<U, B> {
-    type Output = UInt<Self, L>;
 }
 
 #[doc(hidden)]
