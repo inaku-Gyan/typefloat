@@ -78,7 +78,7 @@ where
 ///
 /// `E5M2!(value)` rounds an `f32` expression to nearest, ties to even, with
 /// signed infinity on overflow and `0x7e` for NaN.
-/// `E5M2!(saturating value)` uses the same rounding and clamps infinities
+/// `E5M2!(saturating, value)` uses the same rounding and clamps infinities
 /// and magnitudes beyond the finite range to the signed finite endpoints.
 /// `E5M2!(bits value)` takes the original `u8` encoding, including signed zero
 /// and NaN payloads.
@@ -108,7 +108,7 @@ macro_rules! E5M2 {
         )
     };
 
-    (saturating $value:expr $(,)?) => {
+    (saturating, $value:expr $(,)?) => {
         $crate::E5M2!(bits $crate::__private::e5m2_bits_from_f32($value, true))
     };
 

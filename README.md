@@ -100,8 +100,8 @@ overflow after rounding yield the canonical NaN in E4M3, and a conversion to
 the same format preserves the original type and bit pattern.
 
 For E4M3 and E5M2, pass `cast::Saturating` as the third argument to `Cast` or
-use the constructor's `saturating` prefix. This mode clamps infinities and
-magnitudes out of range after rounding to the signed finite endpoints.
+use `saturating, value` in the constructor macro. This mode clamps infinities
+and magnitudes out of range after rounding to the signed finite endpoints.
 It also applies to same-format casts, including canonicalizing NaNs.
 
 ```rust
@@ -111,7 +111,7 @@ use typefloat::typenum::assert_type_eq;
 use typefloat::F32;
 
 type Clamped = Cast<F32!(512.0), E4M3Format, Saturating>;
-assert_type_eq!(Clamped, E4M3!(saturating 512.0));
+assert_type_eq!(Clamped, E4M3!(saturating, 512.0));
 assert_type_eq!(Clamped, E4M3!(bits 0x7e));
 ```
 

@@ -81,14 +81,23 @@ mod encoding {
     }
 
     #[test]
+    fn accepts_a_constant_named_saturating() {
+        #[allow(non_upper_case_globals)]
+        const saturating: f32 = 2.0;
+
+        assert_type_eq!(E5M2!(saturating - 1.0), E5M2!(bits 0x3c));
+        assert_type_eq!(E5M2!(saturating,), E5M2!(2.0));
+    }
+
+    #[test]
     fn saturating_constructor_clamps_overflow() {
-        assert_type_eq!(E5M2!(saturating OVERFLOW_MIDPOINT), E5M2!(bits 0x7b));
-        assert_type_eq!(E5M2!(saturating - OVERFLOW_MIDPOINT), E5M2!(bits 0xfb));
-        assert_type_eq!(E5M2!(saturating f32::INFINITY), E5M2!(bits 0x7b));
-        assert_type_eq!(E5M2!(saturating f32::NEG_INFINITY), E5M2!(bits 0xfb));
-        assert_type_eq!(E5M2!(saturating - HALF_MIN_SUBNORMAL), E5M2!(bits 0x80));
-        assert_type_eq!(E5M2!(saturating 1.125), E5M2!(bits 0x3c));
-        assert_type_eq!(E5M2!(saturating f32::NAN), E5M2!(bits ARITHMETIC_NAN_BITS));
+        assert_type_eq!(E5M2!(saturating, OVERFLOW_MIDPOINT), E5M2!(bits 0x7b));
+        assert_type_eq!(E5M2!(saturating, -OVERFLOW_MIDPOINT,), E5M2!(bits 0xfb));
+        assert_type_eq!(E5M2!(saturating, f32::INFINITY), E5M2!(bits 0x7b));
+        assert_type_eq!(E5M2!(saturating, f32::NEG_INFINITY), E5M2!(bits 0xfb));
+        assert_type_eq!(E5M2!(saturating, -HALF_MIN_SUBNORMAL), E5M2!(bits 0x80));
+        assert_type_eq!(E5M2!(saturating, 1.125), E5M2!(bits 0x3c));
+        assert_type_eq!(E5M2!(saturating, f32::NAN), E5M2!(bits ARITHMETIC_NAN_BITS));
     }
 }
 

@@ -79,7 +79,7 @@ where
 /// `E4M3!(value)` rounds an `f32` expression to nearest, ties to even.
 /// NaNs, infinities, and values beyond the finite range after rounding
 /// produce the canonical NaN `0x7f`.
-/// `E4M3!(saturating value)` uses the same rounding and clamps infinities
+/// `E4M3!(saturating, value)` uses the same rounding and clamps infinities
 /// and magnitudes beyond the finite range to the signed finite endpoints.
 /// `E4M3!(bits value)` takes the original `u8` encoding, including signed
 /// zeros and both NaN encodings.
@@ -108,7 +108,7 @@ macro_rules! E4M3 {
         )
     };
 
-    (saturating $value:expr $(,)?) => {
+    (saturating, $value:expr $(,)?) => {
         $crate::E4M3!(bits $crate::__private::e4m3_bits_from_f32($value, true))
     };
 
