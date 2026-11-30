@@ -6,6 +6,9 @@ use typenum::{Bit, Cmp, Compare, Diff, Equal, Less, NonZero, PInt, Sum, U0, UInt
 
 use crate::float::{Fields, Float, Format};
 
+mod add;
+#[cfg(test)]
+mod e5m2;
 mod mul;
 mod round;
 
