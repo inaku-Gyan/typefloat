@@ -19,13 +19,13 @@ assert_eq!(Quarter::VALUE, 0.25_f32);
 
 ## Formats
 
-| Format | Bits | Type and macro | Value trait | Aliases |
-| --- | --- | --- | --- | --- |
-| IEEE 754 binary64 | 64 | `E11M52`, `E11M52!` | `E11M52Ty` | `F64`, `F64!`, `F64Ty` |
-| IEEE 754 binary32 | 32 | `E8M23`, `E8M23!` | `E8M23Ty` | `F32`, `F32!`, `F32Ty` |
-| IEEE 754 binary16 | 16 | `E5M10`, `E5M10!` | `E5M10Ty` | `F16`, `F16!`, `F16Ty` |
-| bfloat16 | 16 | `E8M7`, `E8M7!` | `E8M7Ty` | `BF16`, `BF16!`, `BF16Ty` |
-| OFP8 E5M2 | 8 | `E5M2`, `E5M2!` | `E5M2Ty` | — |
+| Format            | Bits | Type and macro      | Value trait | Aliases                   |
+| ----------------- | ---- | ------------------- | ----------- | ------------------------- |
+| IEEE 754 binary64 | 64   | `E11M52`, `E11M52!` | `E11M52Ty`  | `F64`, `F64!`, `F64Ty`    |
+| IEEE 754 binary32 | 32   | `E8M23`, `E8M23!`   | `E8M23Ty`   | `F32`, `F32!`, `F32Ty`    |
+| IEEE 754 binary16 | 16   | `E5M10`, `E5M10!`   | `E5M10Ty`   | `F16`, `F16!`, `F16Ty`    |
+| bfloat16          | 16   | `E8M7`, `E8M7!`     | `E8M7Ty`    | `BF16`, `BF16!`, `BF16Ty` |
+| OFP8 E5M2         | 8    | `E5M2`, `E5M2!`     | `E5M2Ty`    | —                         |
 
 Import each format's type, macro, and value trait from `typefloat::formats`.
 The aliases are available at the crate root.
