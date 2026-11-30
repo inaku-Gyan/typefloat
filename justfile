@@ -10,9 +10,10 @@ build:
 test:
     cargo test --locked
 
-# Apply Rust formatting
+# Apply formatting
 fmt:
     cargo fmt --all
+    just --fmt
 
 # Run Clippy with warnings denied
 lint:
@@ -25,3 +26,7 @@ doc:
 # Check formatting, lint, and test
 check: && lint test
     cargo fmt --all --check
+
+# Clean build artifacts
+clean:
+    cargo clean
