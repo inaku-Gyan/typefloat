@@ -1,5 +1,6 @@
 //! Supported floating-point formats.
 
+#[cfg(feature = "consts")]
 pub mod consts;
 mod convert;
 

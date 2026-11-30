@@ -11,5 +11,9 @@ keywords = ["type-level", "floating-point", "typenum", "ieee-754", "fp8"]
 categories = ["mathematics", "no-std", "no-std::no-alloc"]
 include = ["/src", "/tests", "/README.md", "/LICENSE-APACHE", "/LICENSE-MIT"]
 
+[features]
+default = ["consts"]
+consts = []
+
 [dependencies]
 typenum = { version = "1.20.1", default-features = false }

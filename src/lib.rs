@@ -39,18 +39,9 @@
 //! assert_eq!(E5M2Quarter::VALUE, 0.25);
 //! ```
 //!
-//! [Format constants](formats::consts) include type aliases for finite
-//! endpoints, special values, and common mathematical constants.
-//!
-//! ```
-//! use typefloat::F32Ty;
-//! use typefloat::formats::consts::e8m23::{PI, TAU};
-//! use typefloat::typenum::{Sum, assert_type_eq};
-//!
-//! type FullTurn = Sum<PI, PI>;
-//! assert_type_eq!(FullTurn, TAU);
-//! assert_eq!(FullTurn::VALUE, core::f32::consts::TAU);
-//! ```
+//! The `consts` feature, enabled by default, provides type aliases for finite
+//! endpoints, special values, and common mathematical constants in
+//! `formats::consts`.
 //!
 //! Binary arithmetic rounds to nearest, ties to even, and supports subnormals,
 //! signed zeros and infinities. Each format documents its fixed arithmetic NaN

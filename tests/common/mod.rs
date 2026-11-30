@@ -27,6 +27,7 @@ macro_rules! check_encoding {
 
 macro_rules! check_constants {
     ($module:ident, $float_ty:ident; $($name:ident = $bits:expr),+ $(,)?) => {
+        #[cfg(feature = "consts")]
         #[test]
         fn named_constants_have_expected_encodings() {
             use typefloat::formats::$float_ty;
@@ -35,6 +36,7 @@ macro_rules! check_constants {
             $(assert_eq!(consts::$name::BITS, $bits, stringify!($name));)+
         }
 
+        #[cfg(feature = "consts")]
         #[test]
         fn named_constants_reduce_in_arithmetic() {
             use typefloat::formats::consts::$module::{NAN, PI, TAU, ZERO};

@@ -1,4 +1,16 @@
 //! Type-level constants for each floating-point format.
+//!
+//! Available with the `consts` feature, which is enabled by default.
+//!
+//! ```
+//! use typefloat::F32Ty;
+//! use typefloat::formats::consts::e8m23::{PI, TAU};
+//! use typefloat::typenum::{Sum, assert_type_eq};
+//!
+//! type FullTurn = Sum<PI, PI>;
+//! assert_type_eq!(FullTurn, TAU);
+//! assert_eq!(FullTurn::VALUE, core::f32::consts::TAU);
+//! ```
 
 // Append hexadecimal digits to a nonzero typenum prefix. The result uses
 // canonical UInt fields directly, keeping named constants cheap to compile.
