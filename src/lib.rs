@@ -5,15 +5,22 @@
 //! raw bits. Addition and multiplication compute canonical result types with
 //! [`core::ops::Add`] and [`core::ops::Mul`].
 //!
-//! ```
-//! use typefloat::{F32, F32Ty, typenum::{Prod, Sum, assert_type_eq}};
+//! Binary32 also has the names [`E8M23`](type@E8M23), [`E8M23!`](macro@E8M23),
+//! and [`E8M23Ty`], for its 8 exponent bits and 23 trailing fraction bits.
 //!
-//! type Half = F32!(1.0 / 2.0);
-//! type Quarter = Prod<Half, Half>;
-//! assert_type_eq!(Half, F32!(bits 0x3f00_0000));
-//! assert_type_eq!(Quarter, F32!(0.25));
-//! assert_type_eq!(Sum<Quarter, Half>, F32!(0.75));
-//! assert_eq!(Quarter::VALUE, 0.25);
+//! ```
+//! use typefloat::{E5M2, E5M2Ty, E8M23, F32, F32Ty, typenum::{Prod, Sum, assert_type_eq}};
+//!
+//! type F32Half = F32!(1.0 / 2.0);
+//! assert_type_eq!(F32Half, E8M23!(0.5));
+//! type F32Quarter = Prod<F32Half, F32Half>;
+//! assert_type_eq!(Sum<F32Quarter, F32Half>, F32!(0.75));
+//! assert_eq!(F32Quarter::VALUE, 0.25);
+//!
+//! type E5M2Half = E5M2!(1.0 / 2.0);
+//! type E5M2Quarter = Prod<E5M2Half, E5M2Half>;
+//! assert_type_eq!(Sum<E5M2Quarter, E5M2Half>, E5M2!(0.75));
+//! assert_eq!(E5M2Quarter::VALUE, 0.25);
 //! ```
 //!
 //! Arithmetic rounds to nearest, ties to even, and supports subnormals, signed
@@ -27,6 +34,7 @@ mod float;
 mod formats;
 mod macros;
 
+pub use self::{F32 as E8M23, F32Ty as E8M23Ty};
 pub use formats::{E5M2, E5M2Ty, F32, F32Ty};
 pub use typenum;
 

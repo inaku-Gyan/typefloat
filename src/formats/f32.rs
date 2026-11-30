@@ -2,10 +2,12 @@ use typenum::{B0, Bit, N149, P104, P150, U0, U24, U255, U4194304, U8388608, Unsi
 
 use crate::float::{Fields, Float, Format};
 
-/// The format parameters for IEEE 754 single precision.
-pub struct Binary32;
+use Binary32Format as E8M23Format;
 
-impl Format for Binary32 {
+/// Format parameters for IEEE 754 binary32.
+pub struct Binary32Format;
+
+impl Format for Binary32Format {
     type MaxExponentField = U255;
     type FractionUnit = U8388608;
     type Precision = U24;
@@ -20,14 +22,18 @@ impl Format for Binary32 {
 
 /// A type-level IEEE binary32 bit pattern.
 ///
-/// The sign is a [`typenum::Bit`]. The biased exponent and trailing fraction
-/// are unsigned typenum integers, limited to 8 and 23 bits respectively.
-/// [`F32!`](macro@crate::F32) constructs the fields from a constant expression.
-pub type F32<Sign, Exponent, Fraction> = Float<Binary32, Sign, Exponent, Fraction>;
+/// `Sign` is a [`typenum::Bit`]. The biased `Exponent` and trailing `Fraction`
+/// are unsigned typenum integers with up to 8 and 23 bits respectively.
+/// Use [`F32!`](macro@crate::F32) to construct the type from a constant expression.
+///
+/// Addition and multiplication round to nearest, ties to even. Overflow
+/// produces signed infinity, and NaN results use the fixed encoding `0x7fc0_0000`.
+pub type F32<Sign, Exponent, Fraction> = Float<E8M23Format, Sign, Exponent, Fraction>;
 
 /// A binary32 type with valid, canonical fields.
 ///
-/// Out-of-range fields are rejected.
+/// Exponent and fraction fields must fit the format's bit widths.
+///
 /// ```compile_fail
 /// use typefloat::{F32, F32Ty, typenum::{B0, U0, U256}};
 /// let _ = <F32<B0, U256, U0> as F32Ty>::BITS;
@@ -56,28 +62,33 @@ where
 
 /// Constructs a [`F32`](type@crate::F32) type from a concrete constant expression.
 ///
-/// `F32!(value)` accepts an `f32` expression. `F32!(bits value)` accepts the
-/// original bit pattern as a `u32`, including signed zero and NaN payloads.
+/// `F32!(value)` uses the bit pattern of an `f32` expression.
+/// `F32!(bits value)` takes the original `u32` encoding, including signed zero
+/// and NaN payloads.
 ///
 /// ```
-/// use typefloat::{F32, F32Ty};
+/// use typefloat::{F32, F32Ty, typenum::{Prod, assert_type_eq}};
 ///
-/// type NegativeZero = F32!(-0.0);
-/// type Nan = F32!(bits 0x7fc0_0001);
-/// assert_eq!(NegativeZero::BITS, 0x8000_0000);
-/// assert_eq!(Nan::VALUE.to_bits(), 0x7fc0_0001);
+/// type Half = F32!(0.5);
+/// type Quarter = Prod<Half, Half>;
+/// assert_type_eq!(Quarter, F32!(bits 0x3e80_0000));
+/// assert_eq!(Quarter::BITS, 0x3e80_0000);
+/// assert_eq!(Quarter::VALUE, 0.25);
+/// ```
+///
+/// ```compile_fail
+/// use typefloat::{F32, F32Ty};
+/// let _ = <F32!(bits 0x1_0000_0000) as F32Ty>::BITS;
 /// ```
 #[macro_export]
 macro_rules! F32 {
     (bits $bits:expr $(,)?) => {
-        $crate::F32<
-            $crate::__float_bits!(bit $bits; 31),
-            $crate::__float_bits!(uint $bits; 30, 29, 28, 27, 26, 25, 24, 23),
-            $crate::__float_bits!(uint $bits;
-                22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11,
-                10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0
-            ),
-        >
+        $crate::__float_bits!(F32, ::core::primitive::u32, $bits;
+            31;
+            30, 29, 28, 27, 26, 25, 24, 23;
+            22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11,
+            10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0
+        )
     };
 
     ($value:expr $(,)?) => {

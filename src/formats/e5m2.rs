@@ -2,6 +2,7 @@ use typenum::{B0, Bit, N16, P13, P17, U0, U2, U3, U4, U31, Unsigned};
 
 use crate::float::{Fields, Float, Format};
 
+/// Format parameters for OFP8 E5M2.
 pub struct E5M2Format;
 
 impl Format for E5M2Format {
@@ -17,18 +18,30 @@ impl Format for E5M2Format {
     type NaN = Float<Self, B0, U31, U2>;
 }
 
-/// A type-level E5M2 bit pattern with one sign bit, five exponent bits, and
-/// two trailing fraction bits.
+/// A type-level OFP8 E5M2 bit pattern.
 ///
-/// Addition and multiplication round to E5M2, ties to even, with signed
-/// infinity on overflow and `0x7e` for arithmetic NaN.
+/// `Sign` is a [`typenum::Bit`]. The biased `Exponent` and trailing `Fraction`
+/// are unsigned typenum integers with up to 5 and 2 bits respectively.
+/// Use [`E5M2!`](macro@crate::E5M2) to construct the type from a constant expression.
+///
+/// Addition and multiplication round to nearest, ties to even. Overflow
+/// produces signed infinity, and NaN results use the fixed encoding `0x7e`.
 pub type E5M2<Sign, Exponent, Fraction> = Float<E5M2Format, Sign, Exponent, Fraction>;
 
 /// An E5M2 type with valid, canonical fields.
 ///
+/// Exponent and fraction fields must fit the format's bit widths.
+///
 /// ```compile_fail
 /// use typefloat::{E5M2, E5M2Ty, typenum::{B0, U0, U32}};
 /// let _ = <E5M2<B0, U32, U0> as E5M2Ty>::BITS;
+/// ```
+///
+/// Each integer field uses the shortest binary representation, with `U0` for zero.
+///
+/// ```compile_fail
+/// use typefloat::{E5M2, E5M2Ty, typenum::{B0, U0, UInt}};
+/// let _ = <E5M2<B0, U0, UInt<U0, B0>> as E5M2Ty>::BITS;
 /// ```
 pub trait E5M2Ty: Fields {
     /// The original eight-bit encoding.
@@ -46,6 +59,42 @@ where
         (Self::Sign::U8 << 7) | (Self::Exponent::U8 << FRACTION_BITS) | Self::Fraction::U8;
 }
 
+/// Constructs an [`E5M2`](type@crate::E5M2) type from a concrete constant expression.
+///
+/// `E5M2!(value)` rounds an `f32` expression to nearest, ties to even, with
+/// signed infinity on overflow and `0x7e` for NaN.
+/// `E5M2!(bits value)` takes the original `u8` encoding, including signed zero
+/// and NaN payloads.
+///
+/// ```
+/// use typefloat::{E5M2, E5M2Ty, typenum::{Prod, assert_type_eq}};
+///
+/// type Half = E5M2!(0.5);
+/// type Quarter = Prod<Half, Half>;
+/// assert_type_eq!(Quarter, E5M2!(bits 0x34));
+/// assert_eq!(Quarter::BITS, 0x34);
+/// assert_eq!(Quarter::VALUE, 0.25);
+/// ```
+///
+/// ```compile_fail
+/// use typefloat::{E5M2, E5M2Ty};
+/// let _ = <E5M2!(bits 0x100) as E5M2Ty>::BITS;
+/// ```
+#[macro_export]
+macro_rules! E5M2 {
+    (bits $bits:expr $(,)?) => {
+        $crate::__float_bits!(E5M2, ::core::primitive::u8, $bits;
+            7;
+            6, 5, 4, 3, 2;
+            1, 0
+        )
+    };
+
+    ($value:expr $(,)?) => {
+        $crate::E5M2!(bits $crate::__private::e5m2_bits_from_f32($value))
+    };
+}
+
 const FRACTION_BITS: u32 = 2;
 const FRACTION_MASK: u8 = (1 << FRACTION_BITS) - 1;
 const MAX_EXPONENT_FIELD: u8 = 0x1f;
@@ -53,7 +102,7 @@ const EXPONENT_BIAS: i32 = 15;
 const MIN_NORMAL_EXPONENT: i32 = 1 - EXPONENT_BIAS;
 const MAX_NORMAL_EXPONENT: i32 = MAX_EXPONENT_FIELD as i32 - 1 - EXPONENT_BIAS;
 const INFINITY_BITS: u8 = MAX_EXPONENT_FIELD << FRACTION_BITS;
-const NAN_BITS: u8 = INFINITY_BITS | 0b10;
+const NAN_BITS: u8 = <<E5M2Format as Format>::NaN as E5M2Ty>::BITS;
 
 const F32_FRACTION_BITS: u32 = 23;
 const F32_EXPONENT_BIAS: i32 = 127;
@@ -119,45 +168,4 @@ pub const fn e5m2_bits_from_f32(value: f32) -> u8 {
     // The rounded significand includes the hidden bit and carries into the
     // exponent when it reaches the next binade (or the infinity encoding).
     sign | (exponent_bits + rounded as u8)
-}
-
-/// Constructs an [`E5M2`](type@crate::E5M2) type from a concrete constant expression.
-///
-/// `E5M2!(value)` rounds an `f32` expression to nearest, ties to even, with
-/// signed infinity on overflow and `0x7e` for NaN. `E5M2!(bits value)` takes
-/// an exact `u8` encoding.
-///
-/// ```
-/// use typefloat::{E5M2, E5M2Ty, typenum::{Prod, assert_type_eq}};
-///
-/// type Half = E5M2!(0.5);
-/// type Quarter = Prod<Half, Half>;
-/// assert_type_eq!(Quarter, E5M2!(bits 0x34));
-/// assert_eq!(Quarter::VALUE, 0.25);
-/// ```
-///
-/// ```compile_fail
-/// use typefloat::{E5M2, E5M2Ty};
-/// let _ = <E5M2!(bits 0x100) as E5M2Ty>::BITS;
-/// ```
-#[macro_export]
-macro_rules! E5M2 {
-    (bits $bits:expr $(,)?) => {
-        $crate::E5M2!(@bits {
-            let bits: ::core::primitive::u8 = $bits;
-            bits as ::core::primitive::u32
-        })
-    };
-
-    ($value:expr $(,)?) => {
-        $crate::E5M2!(bits $crate::__private::e5m2_bits_from_f32($value))
-    };
-
-    (@bits $bits:expr) => {
-        $crate::E5M2<
-            $crate::__float_bits!(bit $bits; 7),
-            $crate::__float_bits!(uint $bits; 6, 5, 4, 3, 2),
-            $crate::__float_bits!(uint $bits; 1, 0),
-        >
-    };
 }
