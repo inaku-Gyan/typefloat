@@ -1,7 +1,9 @@
 use core::marker::PhantomData;
 use typenum::{B1, Bit, Integer, IsLess, IsLessOrEqual, NonZero, U0, U1, UInt, Unsigned};
 
-pub struct Float<Fmt, S, E, F>(PhantomData<(Fmt, S, E, F)>);
+pub struct Float<Fmt, S, E, F>(PhantomData<(Fmt, S, E, F)>)
+where
+    Self: Fields;
 
 impl<Fmt, S, E, F> Float<Fmt, S, E, F>
 where

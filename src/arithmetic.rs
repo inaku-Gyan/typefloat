@@ -16,7 +16,7 @@ pub struct Zero;
 pub struct Infinity;
 pub struct NaN;
 
-pub trait Decode {
+pub trait Decode: Fields {
     type Output;
 }
 
@@ -25,25 +25,28 @@ pub type Decoded<T> = <T as Decode>::Output;
 impl<Fmt, S, E, F> Decode for Float<Fmt, S, E, F>
 where
     Fmt: Format,
-    Self: Fields + DecodeExponent<Compare<E, Fmt::MaxExponentField>>,
+    Self: Fields,
     E: Cmp<Fmt::MaxExponentField>,
+    (E, F): DecodeExponent<Fmt, Self, Compare<E, Fmt::MaxExponentField>>,
 {
-    type Output = <Self as DecodeExponent<Compare<E, Fmt::MaxExponentField>>>::Output;
+    type Output = <(E, F) as DecodeExponent<Fmt, Self, Compare<E, Fmt::MaxExponentField>>>::Output;
 }
 
-pub trait DecodeExponent<Order> {
+// Matching the fields keeps the classifier independent of the Float bounds,
+// which can recurse while the compiler infers arithmetic operands.
+pub trait DecodeExponent<Fmt, Original, Order> {
     type Output;
 }
 
-impl<Fmt, S> DecodeExponent<Less> for Float<Fmt, S, U0, U0> {
-    type Output = Special<Zero, Self>;
+impl<Fmt, Original> DecodeExponent<Fmt, Original, Less> for (U0, U0) {
+    type Output = Special<Zero, Original>;
 }
 
-impl<Fmt: Format, S, U, B> DecodeExponent<Less> for Float<Fmt, S, U0, UInt<U, B>> {
-    type Output = Finite<Self, Fmt::MinExponent, UInt<U, B>>;
+impl<Fmt: Format, Original, U, B> DecodeExponent<Fmt, Original, Less> for (U0, UInt<U, B>) {
+    type Output = Finite<Original, Fmt::MinExponent, UInt<U, B>>;
 }
 
-impl<Fmt, S, U, B, F> DecodeExponent<Less> for Float<Fmt, S, UInt<U, B>, F>
+impl<Fmt, Original, U, B, F> DecodeExponent<Fmt, Original, Less> for (UInt<U, B>, F)
 where
     Fmt: Format,
     U: Unsigned,
@@ -52,15 +55,15 @@ where
     Fmt::FractionUnit: Add<F>,
 {
     type Output =
-        Finite<Self, Diff<PInt<UInt<U, B>>, Fmt::ExponentOffset>, Sum<Fmt::FractionUnit, F>>;
+        Finite<Original, Diff<PInt<UInt<U, B>>, Fmt::ExponentOffset>, Sum<Fmt::FractionUnit, F>>;
 }
 
-impl<Fmt, S, E> DecodeExponent<Equal> for Float<Fmt, S, E, U0> {
-    type Output = Special<Infinity, Self>;
+impl<Fmt, Original, E> DecodeExponent<Fmt, Original, Equal> for (E, U0) {
+    type Output = Special<Infinity, Original>;
 }
 
-impl<Fmt, S, E, U, B> DecodeExponent<Equal> for Float<Fmt, S, E, UInt<U, B>> {
-    type Output = Special<NaN, Self>;
+impl<Fmt, Original, E, U, B> DecodeExponent<Fmt, Original, Equal> for (E, UInt<U, B>) {
+    type Output = Special<NaN, Original>;
 }
 
 pub trait ToUnsigned {

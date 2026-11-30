@@ -21,28 +21,32 @@ impl Format for E5M2Format {
 /// A type-level OFP8 E5M2 bit pattern.
 ///
 /// `Sign` is a [`typenum::Bit`]. The biased `Exponent` and trailing `Fraction`
-/// are unsigned typenum integers with up to 5 and 2 bits respectively.
+/// are unsigned typenum integers with up to 5 and 2 bits respectively. Each
+/// integer uses the shortest binary representation, with `U0` for zero.
 /// Use [`E5M2!`](macro@crate::E5M2) to construct the type from a constant expression.
+///
+/// The compiler checks these fields in function signatures and struct fields.
+/// A standalone type alias can defer the check until it is used.
+///
+/// ```compile_fail
+/// use typefloat::{E5M2, typenum::{B0, U0, U32}};
+/// type Bad = E5M2<B0, U32, U0>;
+/// fn take(_: Bad) {}
+/// ```
+///
+/// ```compile_fail
+/// use core::marker::PhantomData;
+/// use typefloat::{E5M2, typenum::{B0, U0, UInt}};
+/// struct Tag(PhantomData<E5M2<B0, U0, UInt<U0, B0>>>);
+/// ```
+///
+/// Generic signatures can use `E5M2<S, E, F>: E5M2Ty` as a bound.
 ///
 /// Addition and multiplication round to nearest, ties to even. Overflow
 /// produces signed infinity, and NaN results use the fixed encoding `0x7e`.
 pub type E5M2<Sign, Exponent, Fraction> = Float<E5M2Format, Sign, Exponent, Fraction>;
 
 /// An E5M2 type with valid, canonical fields.
-///
-/// Exponent and fraction fields must fit the format's bit widths.
-///
-/// ```compile_fail
-/// use typefloat::{E5M2, E5M2Ty, typenum::{B0, U0, U32}};
-/// let _ = <E5M2<B0, U32, U0> as E5M2Ty>::BITS;
-/// ```
-///
-/// Each integer field uses the shortest binary representation, with `U0` for zero.
-///
-/// ```compile_fail
-/// use typefloat::{E5M2, E5M2Ty, typenum::{B0, U0, UInt}};
-/// let _ = <E5M2<B0, U0, UInt<U0, B0>> as E5M2Ty>::BITS;
-/// ```
 pub trait E5M2Ty: Fields {
     /// The original eight-bit encoding.
     const BITS: u8;

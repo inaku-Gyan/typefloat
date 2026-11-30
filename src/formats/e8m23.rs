@@ -21,28 +21,32 @@ impl Format for E8M23Format {
 /// A type-level IEEE binary32 bit pattern.
 ///
 /// `Sign` is a [`typenum::Bit`]. The biased `Exponent` and trailing `Fraction`
-/// are unsigned typenum integers with up to 8 and 23 bits respectively.
+/// are unsigned typenum integers with up to 8 and 23 bits respectively. Each
+/// integer uses the shortest binary representation, with `U0` for zero.
 /// Use [`E8M23!`](macro@crate::E8M23) to construct the type from a constant expression.
+///
+/// The compiler checks these fields in function signatures and struct fields.
+/// A standalone type alias can defer the check until it is used.
+///
+/// ```compile_fail
+/// use typefloat::{E8M23, typenum::{B0, U0, U256}};
+/// type Bad = E8M23<B0, U256, U0>;
+/// fn take(_: Bad) {}
+/// ```
+///
+/// ```compile_fail
+/// use core::marker::PhantomData;
+/// use typefloat::{E8M23, typenum::{B0, U0, UInt}};
+/// struct Tag(PhantomData<E8M23<B0, U0, UInt<U0, B0>>>);
+/// ```
+///
+/// Generic signatures can use `E8M23<S, E, F>: E8M23Ty` as a bound.
 ///
 /// Addition and multiplication round to nearest, ties to even. Overflow
 /// produces signed infinity, and NaN results use the fixed encoding `0x7fc0_0000`.
 pub type E8M23<Sign, Exponent, Fraction> = Float<E8M23Format, Sign, Exponent, Fraction>;
 
 /// An E8M23 type with valid, canonical fields.
-///
-/// Exponent and fraction fields must fit the format's bit widths.
-///
-/// ```compile_fail
-/// use typefloat::{E8M23, E8M23Ty, typenum::{B0, U0, U256}};
-/// let _ = <E8M23<B0, U256, U0> as E8M23Ty>::BITS;
-/// ```
-///
-/// Each integer field uses the shortest binary representation, with `U0` for zero.
-///
-/// ```compile_fail
-/// use typefloat::{E8M23, E8M23Ty, typenum::{B0, U0, UInt}};
-/// let _ = <E8M23<B0, U0, UInt<U0, B0>> as E8M23Ty>::BITS;
-/// ```
 pub trait E8M23Ty: Fields {
     /// The original IEEE binary32 bit pattern.
     const BITS: u32;
