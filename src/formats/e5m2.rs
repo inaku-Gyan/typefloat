@@ -78,6 +78,8 @@ where
 ///
 /// `E5M2!(value)` rounds an `f32` expression to nearest, ties to even, with
 /// signed infinity on overflow and `0x7e` for NaN.
+/// `E5M2!(saturating value)` uses the same rounding and clamps infinities
+/// and magnitudes beyond the finite range to the signed finite endpoints.
 /// `E5M2!(bits value)` takes the original `u8` encoding, including signed zero
 /// and NaN payloads.
 ///
@@ -106,8 +108,12 @@ macro_rules! E5M2 {
         )
     };
 
+    (saturating $value:expr $(,)?) => {
+        $crate::E5M2!(bits $crate::__private::e5m2_bits_from_f32($value, true))
+    };
+
     ($value:expr $(,)?) => {
-        $crate::E5M2!(bits $crate::__private::e5m2_bits_from_f32($value))
+        $crate::E5M2!(bits $crate::__private::e5m2_bits_from_f32($value, false))
     };
 }
 
@@ -120,15 +126,22 @@ const OVERFLOW_BITS: [u16; 2] = [
     <<E5M2Format as Format>::Overflow<B1> as E5M2Ty>::BITS as u16,
 ];
 
-// `E5M2!(value)` expands to a call through `$crate::__private` in downstream
-// crates, so this function needs public visibility.
-pub const fn e5m2_bits_from_f32(value: f32) -> u8 {
+// `E5M2!` calls this helper through `$crate::__private` in downstream crates.
+pub const fn e5m2_bits_from_f32(value: f32, saturating: bool) -> u8 {
+    let overflow = if saturating {
+        [
+            MAX_BITS,
+            <<E5M2Format as Format>::MaxFinite<B1> as E5M2Ty>::BITS as u16,
+        ]
+    } else {
+        OVERFLOW_BITS
+    };
     narrow_f32(
         value,
         EXPONENT_BITS,
         FRACTION_BITS,
         MAX_BITS,
         NAN_BITS,
-        OVERFLOW_BITS,
+        overflow,
     ) as u8
 }

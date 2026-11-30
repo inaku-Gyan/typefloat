@@ -11,11 +11,11 @@ use crate::float::{Fields, Float, Format};
 // The significand is scaled by 2^Exponent. For division, the remainder
 // contributes a fraction below the low quotient bit. Choose the final unit
 // before discarding any bits, including for subnormal results.
-pub trait RoundPack<Fmt: Format, Sign: Bit, Exponent> {
+pub trait RoundPack<Fmt: Format, Sign: Bit, Exponent, Overflow = <Fmt as Format>::Overflow<Sign>> {
     type Output: Fields + Default;
 }
 
-impl<Fmt: Format, S: Bit, E> RoundPack<Fmt, S, E> for U0 {
+impl<Fmt: Format, S: Bit, E, Overflow> RoundPack<Fmt, S, E, Overflow> for U0 {
     type Output = Fmt::Zero<S>;
 }
 
@@ -23,14 +23,14 @@ type PrecisionShift<M, Fmt> = Diff<PInt<Length<M>>, PInt<<Fmt as Format>::Precis
 type SubnormalShift<Fmt, E> = Diff<<Fmt as Format>::MinExponent, E>;
 type Shift<M, Fmt, E> = Maximum<PrecisionShift<M, Fmt>, SubnormalShift<Fmt, E>>;
 
-impl<Fmt: Format, S: Bit, E, U, B> RoundPack<Fmt, S, E> for UInt<U, B>
+impl<Fmt: Format, S: Bit, E, Overflow, U, B> RoundPack<Fmt, S, E, Overflow> for UInt<U, B>
 where
-    (Self, U0): RoundPack<Fmt, S, E>,
+    (Self, U0): RoundPack<Fmt, S, E, Overflow>,
 {
-    type Output = <(Self, U0) as RoundPack<Fmt, S, E>>::Output;
+    type Output = <(Self, U0) as RoundPack<Fmt, S, E, Overflow>>::Output;
 }
 
-impl<Fmt, S, E, M, R> RoundPack<Fmt, S, E> for (M, R)
+impl<Fmt, S, E, Overflow, M, R> RoundPack<Fmt, S, E, Overflow> for (M, R)
 where
     Fmt: Format,
     S: Bit,
@@ -39,39 +39,39 @@ where
     PInt<Length<M>>: Sub<PInt<Fmt::Precision>>,
     Fmt::MinExponent: Sub<E>,
     PrecisionShift<M, Fmt>: Max<SubnormalShift<Fmt, E>>,
-    Self: RoundAt<Fmt, S, E, Shift<M, Fmt, E>>,
+    Self: RoundAt<Fmt, S, E, Shift<M, Fmt, E>, Overflow>,
 {
-    type Output = <Self as RoundAt<Fmt, S, E, Shift<M, Fmt, E>>>::Output;
+    type Output = <Self as RoundAt<Fmt, S, E, Shift<M, Fmt, E>, Overflow>>::Output;
 }
 
-pub trait RoundAt<Fmt: Format, S: Bit, E, Shift> {
+pub trait RoundAt<Fmt: Format, S: Bit, E, Shift, Overflow> {
     type Output: Fields + Default;
 }
 
-impl<Fmt, S, E, M> RoundAt<Fmt, S, E, Z0> for (M, U0)
+impl<Fmt, S, E, Overflow, M> RoundAt<Fmt, S, E, Z0, Overflow> for (M, U0)
 where
     Fmt: Format,
     S: Bit,
-    M: Encode<Fmt, S, E>,
+    M: Encode<Fmt, S, E, Overflow>,
 {
-    type Output = <M as Encode<Fmt, S, E>>::Output;
+    type Output = <M as Encode<Fmt, S, E, Overflow>>::Output;
 }
 
-impl<Fmt, S, E, M, K> RoundAt<Fmt, S, E, NInt<K>> for (M, U0)
+impl<Fmt, S, E, Overflow, M, K> RoundAt<Fmt, S, E, NInt<K>, Overflow> for (M, U0)
 where
     Fmt: Format,
     S: Bit,
     K: Unsigned + NonZero,
     M: Shl<K>,
     E: Add<NInt<K>>,
-    Shleft<M, K>: Encode<Fmt, S, Sum<E, NInt<K>>>,
+    Shleft<M, K>: Encode<Fmt, S, Sum<E, NInt<K>>, Overflow>,
 {
-    type Output = <Shleft<M, K> as Encode<Fmt, S, Sum<E, NInt<K>>>>::Output;
+    type Output = <Shleft<M, K> as Encode<Fmt, S, Sum<E, NInt<K>>, Overflow>>::Output;
 }
 
 type RoundedRight<M, K, R> = <M as RoundRight<K, NotEq<R, U0>>>::Output;
 
-impl<Fmt, S, E, M, K, R> RoundAt<Fmt, S, E, PInt<K>> for (M, R)
+impl<Fmt, S, E, Overflow, M, K, R> RoundAt<Fmt, S, E, PInt<K>, Overflow> for (M, R)
 where
     Fmt: Format,
     S: Bit,
@@ -79,9 +79,9 @@ where
     R: IsNotEqual<U0>,
     M: RoundRight<K, NotEq<R, U0>>,
     E: Add<PInt<K>>,
-    RoundedRight<M, K, R>: Encode<Fmt, S, Sum<E, PInt<K>>>,
+    RoundedRight<M, K, R>: Encode<Fmt, S, Sum<E, PInt<K>>, Overflow>,
 {
-    type Output = <RoundedRight<M, K, R> as Encode<Fmt, S, Sum<E, PInt<K>>>>::Output;
+    type Output = <RoundedRight<M, K, R> as Encode<Fmt, S, Sum<E, PInt<K>>, Overflow>>::Output;
 }
 
 // Drop low bits until the last discarded bit. A high guard bit rounds up if
@@ -118,67 +118,68 @@ where
     type Output = <M as RoundRight<Sub1<LongShift<U, B, L>>, Or<Low, Sticky>>>::Output;
 }
 
-pub trait Encode<Fmt: Format, S: Bit, E> {
+pub trait Encode<Fmt: Format, S: Bit, E, Overflow> {
     type Output: Fields + Default;
 }
 
-impl<Fmt: Format, S: Bit, E> Encode<Fmt, S, E> for U0 {
+impl<Fmt: Format, S: Bit, E, Overflow> Encode<Fmt, S, E, Overflow> for U0 {
     type Output = Fmt::Zero<S>;
 }
 
 type PrecisionLimit<Fmt> = Shleft<<Fmt as Format>::FractionUnit, B1>;
 
-impl<Fmt, S, E, U, B> Encode<Fmt, S, E> for UInt<U, B>
+impl<Fmt, S, E, Overflow, U, B> Encode<Fmt, S, E, Overflow> for UInt<U, B>
 where
     Fmt: Format,
     S: Bit,
     Fmt::FractionUnit: Shl<B1>,
     Self: IsGreaterOrEqual<PrecisionLimit<Fmt>>,
-    Self: EncodeCarry<Fmt, S, E, GrEq<Self, PrecisionLimit<Fmt>>>,
+    Self: EncodeCarry<Fmt, S, E, GrEq<Self, PrecisionLimit<Fmt>>, Overflow>,
 {
-    type Output = <Self as EncodeCarry<Fmt, S, E, GrEq<Self, PrecisionLimit<Fmt>>>>::Output;
+    type Output =
+        <Self as EncodeCarry<Fmt, S, E, GrEq<Self, PrecisionLimit<Fmt>>, Overflow>>::Output;
 }
 
-pub trait EncodeCarry<Fmt: Format, S: Bit, E, Carry> {
+pub trait EncodeCarry<Fmt: Format, S: Bit, E, Carry, Overflow> {
     type Output: Fields + Default;
 }
 
-impl<Fmt, S, E, M> EncodeCarry<Fmt, S, E, B0> for M
+impl<Fmt, S, E, Overflow, M> EncodeCarry<Fmt, S, E, B0, Overflow> for M
 where
     Fmt: Format,
     S: Bit,
-    M: EncodeExponent<Fmt, S, E>,
+    M: EncodeExponent<Fmt, S, E, Overflow>,
 {
-    type Output = <M as EncodeExponent<Fmt, S, E>>::Output;
+    type Output = <M as EncodeExponent<Fmt, S, E, Overflow>>::Output;
 }
 
-impl<Fmt, S, E, M> EncodeCarry<Fmt, S, E, B1> for M
+impl<Fmt, S, E, Overflow, M> EncodeCarry<Fmt, S, E, B1, Overflow> for M
 where
     Fmt: Format,
     S: Bit,
     M: Shr<B1>,
     E: Add<P1>,
-    Shright<M, B1>: EncodeExponent<Fmt, S, Sum<E, P1>>,
+    Shright<M, B1>: EncodeExponent<Fmt, S, Sum<E, P1>, Overflow>,
 {
-    type Output = <Shright<M, B1> as EncodeExponent<Fmt, S, Sum<E, P1>>>::Output;
+    type Output = <Shright<M, B1> as EncodeExponent<Fmt, S, Sum<E, P1>, Overflow>>::Output;
 }
 
-pub trait EncodeExponent<Fmt: Format, S: Bit, E> {
+pub trait EncodeExponent<Fmt: Format, S: Bit, E, Overflow> {
     type Output: Fields + Default;
 }
 
 type Overflows<Fmt, E, M> =
     <Compare<E, <Fmt as Format>::MaxExponent> as CheckRange<Fmt, M>>::Output;
 
-impl<Fmt, S, E, M> EncodeExponent<Fmt, S, E> for M
+impl<Fmt, S, E, Overflow, M> EncodeExponent<Fmt, S, E, Overflow> for M
 where
     Fmt: Format,
     S: Bit,
     E: Cmp<Fmt::MaxExponent>,
     Compare<E, Fmt::MaxExponent>: CheckRange<Fmt, M>,
-    M: EncodeRange<Fmt, S, E, Overflows<Fmt, E, M>>,
+    M: EncodeRange<Fmt, S, E, Overflows<Fmt, E, M>, Overflow>,
 {
-    type Output = <M as EncodeRange<Fmt, S, E, Overflows<Fmt, E, M>>>::Output;
+    type Output = <M as EncodeRange<Fmt, S, E, Overflows<Fmt, E, M>, Overflow>>::Output;
 }
 
 pub trait CheckRange<Fmt: Format, M> {
@@ -207,15 +208,17 @@ where
     type Output = Gr<M, MaxSignificand<Fmt>>;
 }
 
-pub trait EncodeRange<Fmt: Format, S: Bit, E, Overflow> {
+pub trait EncodeRange<Fmt: Format, S: Bit, E, Overflowed, Overflow> {
     type Output: Fields + Default;
 }
 
-impl<Fmt: Format, S: Bit, E, M> EncodeRange<Fmt, S, E, B1> for M {
-    type Output = Fmt::Overflow<S>;
+impl<Fmt: Format, S: Bit, E, Overflow: Fields + Default, M> EncodeRange<Fmt, S, E, B1, Overflow>
+    for M
+{
+    type Output = Overflow;
 }
 
-impl<Fmt, S, E, M> EncodeRange<Fmt, S, E, B0> for M
+impl<Fmt, S, E, Overflow, M> EncodeRange<Fmt, S, E, B0, Overflow> for M
 where
     Fmt: Format,
     S: Bit,

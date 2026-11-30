@@ -83,6 +83,20 @@ mod encoding {
         }
         assert_eq!(<E4M3!(bits 0x7f)>::VALUE.to_bits(), 0x7ff0_0000);
     }
+
+    #[test]
+    fn saturating_constructor_clamps_overflow() {
+        assert_type_eq!(E4M3!(saturating OVERFLOW_MIDPOINT), E4M3!(bits 0x7e));
+        assert_type_eq!(E4M3!(saturating ABOVE_OVERFLOW_MIDPOINT), E4M3!(bits 0x7e));
+        assert_type_eq!(
+            E4M3!(saturating - ABOVE_OVERFLOW_MIDPOINT),
+            E4M3!(bits 0xfe)
+        );
+        assert_type_eq!(E4M3!(saturating f32::NEG_INFINITY), E4M3!(bits 0xfe));
+        assert_type_eq!(E4M3!(saturating - HALF_MIN_SUBNORMAL), E4M3!(bits 0x80));
+        assert_type_eq!(E4M3!(saturating 1.0625), E4M3!(bits 0x38));
+        assert_type_eq!(E4M3!(saturating f32::NAN), E4M3!(bits ARITHMETIC_NAN_BITS));
+    }
 }
 
 mod sign {

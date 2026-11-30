@@ -79,6 +79,8 @@ where
 /// `E4M3!(value)` rounds an `f32` expression to nearest, ties to even.
 /// NaNs, infinities, and values beyond the finite range after rounding
 /// produce the canonical NaN `0x7f`.
+/// `E4M3!(saturating value)` uses the same rounding and clamps infinities
+/// and magnitudes beyond the finite range to the signed finite endpoints.
 /// `E4M3!(bits value)` takes the original `u8` encoding, including signed
 /// zeros and both NaN encodings.
 ///
@@ -106,8 +108,12 @@ macro_rules! E4M3 {
         )
     };
 
+    (saturating $value:expr $(,)?) => {
+        $crate::E4M3!(bits $crate::__private::e4m3_bits_from_f32($value, true))
+    };
+
     ($value:expr $(,)?) => {
-        $crate::E4M3!(bits $crate::__private::e4m3_bits_from_f32($value))
+        $crate::E4M3!(bits $crate::__private::e4m3_bits_from_f32($value, false))
     };
 }
 
@@ -120,15 +126,22 @@ const OVERFLOW_BITS: [u16; 2] = [
     <<E4M3Format as Format>::Overflow<B1> as E4M3Ty>::BITS as u16,
 ];
 
-// `E4M3!(value)` expands to a call through `$crate::__private` in downstream
-// crates, so this function needs public visibility.
-pub const fn e4m3_bits_from_f32(value: f32) -> u8 {
+// `E4M3!` calls this helper through `$crate::__private` in downstream crates.
+pub const fn e4m3_bits_from_f32(value: f32, saturating: bool) -> u8 {
+    let overflow = if saturating {
+        [
+            MAX_BITS,
+            <<E4M3Format as Format>::MaxFinite<B1> as E4M3Ty>::BITS as u16,
+        ]
+    } else {
+        OVERFLOW_BITS
+    };
     narrow_f32(
         value,
         EXPONENT_BITS,
         FRACTION_BITS,
         MAX_BITS,
         NAN_BITS,
-        OVERFLOW_BITS,
+        overflow,
     ) as u8
 }

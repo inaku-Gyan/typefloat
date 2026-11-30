@@ -79,6 +79,17 @@ mod encoding {
         assert_eq!(Largest::VALUE, 57_344.0);
         assert_eq!(NegativeInfinity::VALUE, f32::NEG_INFINITY);
     }
+
+    #[test]
+    fn saturating_constructor_clamps_overflow() {
+        assert_type_eq!(E5M2!(saturating OVERFLOW_MIDPOINT), E5M2!(bits 0x7b));
+        assert_type_eq!(E5M2!(saturating - OVERFLOW_MIDPOINT), E5M2!(bits 0xfb));
+        assert_type_eq!(E5M2!(saturating f32::INFINITY), E5M2!(bits 0x7b));
+        assert_type_eq!(E5M2!(saturating f32::NEG_INFINITY), E5M2!(bits 0xfb));
+        assert_type_eq!(E5M2!(saturating - HALF_MIN_SUBNORMAL), E5M2!(bits 0x80));
+        assert_type_eq!(E5M2!(saturating 1.125), E5M2!(bits 0x3c));
+        assert_type_eq!(E5M2!(saturating f32::NAN), E5M2!(bits ARITHMETIC_NAN_BITS));
+    }
 }
 
 mod sign {

@@ -18,19 +18,19 @@ mod sign;
 pub struct Finite<Original, Exponent, Significand>(PhantomData<(Original, Exponent, Significand)>);
 pub struct Special<Kind, Original>(PhantomData<(Kind, Original)>);
 
-pub trait EncodeSpecial<Fmt: Format, S: Bit> {
+pub trait EncodeSpecial<Fmt: Format, S: Bit, Overflow = <Fmt as Format>::Overflow<S>> {
     type Output: Fields + Default;
 }
 
-impl<Fmt: Format, S: Bit> EncodeSpecial<Fmt, S> for Zero {
+impl<Fmt: Format, S: Bit, Overflow> EncodeSpecial<Fmt, S, Overflow> for Zero {
     type Output = Fmt::Zero<S>;
 }
 
-impl<Fmt: Format, S: Bit> EncodeSpecial<Fmt, S> for Infinity {
-    type Output = Fmt::Overflow<S>;
+impl<Fmt: Format, S: Bit, Overflow: Fields + Default> EncodeSpecial<Fmt, S, Overflow> for Infinity {
+    type Output = Overflow;
 }
 
-impl<Fmt: Format, S: Bit> EncodeSpecial<Fmt, S> for NaN {
+impl<Fmt: Format, S: Bit, Overflow> EncodeSpecial<Fmt, S, Overflow> for NaN {
     type Output = Fmt::NaN;
 }
 

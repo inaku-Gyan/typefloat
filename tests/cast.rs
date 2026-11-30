@@ -1,4 +1,4 @@
-use typefloat::cast::{Cast, CastTo};
+use typefloat::cast::{Cast, CastTo, NonSaturating, Saturating};
 use typefloat::formats::{E4M3, E4M3Format, E5M2, E5M2Format};
 use typefloat::typenum::assert_type_eq;
 use typefloat::{BF16, BF16Format, F16, F16Format, F32, F32Format, F64, F64Format};
@@ -13,6 +13,8 @@ fn every_format_pair_can_cast_an_exact_value() {
             assert_type_eq!(Cast<$source, BF16Format>, BF16!(1.5));
             assert_type_eq!(Cast<$source, F32Format>, F32!(1.5));
             assert_type_eq!(Cast<$source, F64Format>, F64!(1.5));
+            assert_type_eq!(Cast<$source, E4M3Format, Saturating>, E4M3!(1.5));
+            assert_type_eq!(Cast<$source, E5M2Format, Saturating>, E5M2!(1.5));
         };
     }
 
@@ -68,6 +70,47 @@ fn casts_at_e4m3_finite_limit() {
     assert_type_eq!(Cast<E5M2!(f32::NEG_INFINITY), E4M3Format>, Nan);
     assert_type_eq!(Cast<E5M2!(-0.0), E4M3Format>, E4M3!(-0.0));
     assert_type_eq!(Cast<Max, F32Format>, F32!(448.0));
+}
+
+#[test]
+fn selects_saturating_cast_as_a_generic_bound() {
+    fn cast<T: CastTo<E4M3Format, Saturating>>(_: T) -> Cast<T, E4M3Format, Saturating>
+    where
+        Cast<T, E4M3Format, Saturating>: Default,
+    {
+        Cast::<T, E4M3Format, Saturating>::default()
+    }
+
+    let _: E4M3!(bits 0x7e) = cast(<F32!(512.0)>::new());
+}
+
+#[test]
+fn saturation_uses_the_rounded_magnitude_and_source_sign() {
+    type AboveMidpoint = F32!(f32::from_bits(464.0_f32.to_bits() + 1));
+
+    assert_type_eq!(Cast<AboveMidpoint, E4M3Format, NonSaturating>, E4M3!(bits 0x7f));
+    assert_type_eq!(Cast<AboveMidpoint, E4M3Format, Saturating>, E4M3!(bits 0x7e));
+    assert_type_eq!(Cast<F32!(1.0625), E4M3Format, Saturating>, E4M3!(bits 0x38));
+    assert_type_eq!(Cast<F64!(-f64::MAX), E4M3Format, Saturating>, E4M3!(bits 0xfe));
+    assert_type_eq!(Cast<F32!(f32::NEG_INFINITY), E4M3Format, Saturating>, E4M3!(bits 0xfe));
+    assert_type_eq!(Cast<F32!(-61_440.0), E5M2Format, Saturating>, E5M2!(bits 0xfb));
+    assert_type_eq!(Cast<F64!(f64::MAX), E5M2Format, Saturating>, E5M2!(bits 0x7b));
+    assert_type_eq!(Cast<F32!(-1.0 / 1024.0), E4M3Format, Saturating>, E4M3!(-0.0));
+    assert_type_eq!(Cast<F32!(f32::NAN), E4M3Format, Saturating>, E4M3!(bits 0x7f));
+}
+
+#[test]
+fn saturation_applies_to_same_format_casts() {
+    type Infinity = E5M2!(bits 0x7c);
+    type NegativeInfinity = E5M2!(bits 0xfc);
+
+    assert_type_eq!(Cast<Infinity, E5M2Format>, Infinity);
+    assert_type_eq!(Cast<Infinity, E5M2Format, Saturating>, E5M2!(bits 0x7b));
+    assert_type_eq!(Cast<NegativeInfinity, E5M2Format, Saturating>, E5M2!(bits 0xfb));
+    assert_type_eq!(Cast<E5M2!(bits 0xfd), E5M2Format, Saturating>, E5M2!(bits 0x7e));
+    assert_type_eq!(Cast<E4M3!(bits 0xff), E4M3Format, Saturating>, E4M3!(bits 0x7f));
+    assert_type_eq!(Cast<E4M3!(-0.0), E4M3Format, Saturating>, E4M3!(-0.0));
+    assert_type_eq!(Cast<E4M3!(bits 0xfe), E4M3Format, Saturating>, E4M3!(bits 0xfe));
 }
 
 #[test]
