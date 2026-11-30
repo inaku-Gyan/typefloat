@@ -9,6 +9,7 @@
 //! Negation and absolute value change the sign bit and preserve the exponent
 //! and fraction, including NaN payloads. See [`typenum::Negate`] and
 //! [`typenum::AbsVal`].
+//! Use [`cmp::PartialCompare`] for type-level comparison within a format.
 //!
 //! [`formats`] provides a type, constructor macro, and value trait for each
 //! format. Binary16, bfloat16, binary32, and binary64 have the crate-root aliases
@@ -50,6 +51,7 @@
 #![no_std]
 
 mod arithmetic;
+pub mod cmp;
 mod float;
 pub mod formats;
 mod macros;

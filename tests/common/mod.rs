@@ -308,7 +308,92 @@ macro_rules! check_division {
     };
 }
 
+macro_rules! check_comparison {
+    ($float:ident, $float_ty:ident, $primitive:ident; $min_normal_bits:literal, $nan_bits:expr) => {
+        type One = $float!(1.0);
+        type OneAndAHalf = $float!(1.5);
+        type Two = $float!(2.0);
+        type Zero = $float!(0.0);
+        type NegativeZero = $float!(-0.0);
+        type Nan = $float!(bits $nan_bits);
+
+        #[test]
+        fn compares_values_by_sign_and_magnitude() {
+            use typefloat::cmp::PartialCompare;
+            use typefloat::typenum::{Equal, Greater, Less, assert_type_eq};
+
+            assert_type_eq!(PartialCompare<One, One>, Equal);
+            assert_type_eq!(PartialCompare<One, OneAndAHalf>, Less);
+            assert_type_eq!(PartialCompare<OneAndAHalf, Two>, Less);
+            assert_type_eq!(PartialCompare<Two, OneAndAHalf>, Greater);
+            assert_type_eq!(PartialCompare<$float!(-1.0), $float!(-1.5)>, Greater);
+            assert_type_eq!(PartialCompare<$float!(-2.0), $float!(-1.5)>, Less);
+            assert_type_eq!(PartialCompare<$float!(-1.0), One>, Less);
+            assert_type_eq!(PartialCompare<One, $float!(-1.0)>, Greater);
+        }
+
+        #[test]
+        fn compares_zeros_subnormals_and_infinities() {
+            use typefloat::cmp::PartialCompare;
+            use typefloat::typenum::{Equal, Less, Negate, assert_type_eq};
+
+            type SmallestNormal = $float!(bits $min_normal_bits);
+            type LargestSubnormal = $float!(bits $min_normal_bits - 1);
+            type Infinity = $float!($primitive::INFINITY);
+            type NegativeInfinity = $float!($primitive::NEG_INFINITY);
+            type LargestFinite = $float!(bits Infinity::BITS - 1);
+            type BelowLargestFinite = $float!(bits Infinity::BITS - 2);
+
+            assert_type_eq!(PartialCompare<Zero, NegativeZero>, Equal);
+            assert_type_eq!(PartialCompare<NegativeZero, Zero>, Equal);
+            assert_type_eq!(PartialCompare<NegativeZero, LargestSubnormal>, Less);
+            assert_type_eq!(PartialCompare<Negate<LargestSubnormal>, Zero>, Less);
+            assert_type_eq!(PartialCompare<LargestSubnormal, SmallestNormal>, Less);
+            assert_type_eq!(
+                PartialCompare<Negate<SmallestNormal>, Negate<LargestSubnormal>>,
+                Less
+            );
+            assert_type_eq!(PartialCompare<BelowLargestFinite, LargestFinite>, Less);
+            assert_type_eq!(PartialCompare<LargestFinite, Infinity>, Less);
+            assert_type_eq!(PartialCompare<NegativeInfinity, Negate<LargestFinite>>, Less);
+            assert_type_eq!(PartialCompare<Infinity, Infinity>, Equal);
+            assert_type_eq!(PartialCompare<NegativeInfinity, Infinity>, Less);
+        }
+
+        #[test]
+        fn nans_compare_as_unordered() {
+            use typefloat::cmp::{PartialCompare, Unordered};
+            use typefloat::typenum::{AbsVal, assert_type_eq};
+
+            assert_type_eq!(PartialCompare<Nan, One>, Unordered);
+            assert_type_eq!(PartialCompare<One, Nan>, Unordered);
+            assert_type_eq!(PartialCompare<Nan, Nan>, Unordered);
+            assert_type_eq!(PartialCompare<Nan, AbsVal<Nan>>, Unordered);
+        }
+
+        #[test]
+        fn predicates_reduce_to_bits() {
+            use typefloat::typenum::{
+                B0, B1, Eq, Gr, GrEq, IsLess, Le, LeEq, NotEq, assert_type_eq,
+            };
+
+            type Relations<L, R> = (Le<L, R>, LeEq<L, R>, Gr<L, R>, GrEq<L, R>, Eq<L, R>, NotEq<L, R>);
+            assert_type_eq!(Relations<One, Two>, (B1, B1, B0, B0, B0, B1));
+            assert_type_eq!(Relations<Zero, NegativeZero>, (B0, B1, B0, B1, B1, B0));
+            assert_type_eq!(Relations<Two, One>, (B0, B0, B1, B1, B0, B1));
+            assert_type_eq!(Relations<Nan, Nan>, (B0, B0, B0, B0, B0, B1));
+
+            fn less<L: IsLess<R>, R>(left: L, right: R) -> Le<L, R> {
+                left.is_less(right)
+            }
+
+            let _: B1 = less(One::new(), Two::new());
+            let _: B0 = Two::new().is_less(One::new());
+        }
+    };
+}
+
 pub(crate) use {
-    check_addition, check_constants, check_division, check_encoding, check_multiplication,
-    check_sign, check_subtraction,
+    check_addition, check_comparison, check_constants, check_division, check_encoding,
+    check_multiplication, check_sign, check_subtraction,
 };

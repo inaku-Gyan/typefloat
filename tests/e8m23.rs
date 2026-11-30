@@ -70,6 +70,33 @@ mod sign {
     common::check_sign!(E8M23, f32; INPUT_NAN_BITS, 0x7f85_4321);
 }
 
+mod comparison {
+    use super::{E8M23, E8M23Ty, INPUT_NAN_BITS, common};
+    use typefloat::cmp::{PartialCmp, PartialCompare};
+    use typefloat::typenum::Ord;
+
+    common::check_comparison!(E8M23, E8M23Ty, f32; 0x0080_0000, INPUT_NAN_BITS);
+
+    #[test]
+    fn matches_native_partial_comparison() {
+        fn check<L, R>()
+        where
+            L: E8M23Ty + PartialCmp<R>,
+            R: E8M23Ty,
+            PartialCompare<L, R>: Ord,
+        {
+            assert_eq!(
+                Some(PartialCompare::<L, R>::to_ordering()),
+                L::VALUE.partial_cmp(&R::VALUE)
+            );
+        }
+
+        check::<E8M23!(0.1), E8M23!(0.2)>();
+        check::<E8M23!(-1.999_999_9), E8M23!(-2.0)>();
+        check::<E8M23!(f32::MIN_POSITIVE), E8M23!(bits 0x007f_ffff)>();
+    }
+}
+
 mod addition {
     use super::{ARITHMETIC_NAN_BITS, E8M23, E8M23Ty, INPUT_NAN_BITS, common};
     use typefloat::typenum::{Sum, assert_type_eq};

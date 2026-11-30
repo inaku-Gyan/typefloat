@@ -1,5 +1,8 @@
 use core::marker::PhantomData;
-use typenum::{B0, B1, Bit, Integer, IsLess, IsLessOrEqual, NonZero, U0, U1, UInt, Unsigned};
+use typenum::{
+    B0, B1, Bit, Compare, Equal, Integer, IsLess, IsLessOrEqual, Less, NonZero, U0, U1, UInt,
+    Unsigned,
+};
 
 pub struct Float<Fmt, S, E, F>(PhantomData<(Fmt, S, E, F)>)
 where
@@ -72,6 +75,40 @@ trait CanonicalUnsigned: Unsigned {}
 impl CanonicalUnsigned for U0 {}
 impl CanonicalUnsigned for U1 {}
 impl<U, B, L: Bit> CanonicalUnsigned for UInt<UInt<U, B>, L> where UInt<U, B>: CanonicalUnsigned {}
+
+pub struct Zero;
+pub struct Subnormal;
+pub struct Normal;
+pub struct Infinity;
+pub struct NaN;
+
+pub type ClassOf<Fmt, E, F> =
+    <(E, F) as ClassifyExponent<Compare<E, <Fmt as Format>::MaxExponentField>>>::Output;
+
+// Match raw fields so classification also works during operand inference.
+pub trait ClassifyExponent<Order> {
+    type Output;
+}
+
+impl ClassifyExponent<Less> for (U0, U0) {
+    type Output = Zero;
+}
+
+impl<U, B> ClassifyExponent<Less> for (U0, UInt<U, B>) {
+    type Output = Subnormal;
+}
+
+impl<U, B, F> ClassifyExponent<Less> for (UInt<U, B>, F) {
+    type Output = Normal;
+}
+
+impl<E> ClassifyExponent<Equal> for (E, U0) {
+    type Output = Infinity;
+}
+
+impl<E, U, B> ClassifyExponent<Equal> for (E, UInt<U, B>) {
+    type Output = NaN;
+}
 
 pub trait AppendBit<B: Bit> {
     type Output: Unsigned;

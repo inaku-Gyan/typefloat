@@ -87,6 +87,12 @@ mod sign {
     common::check_sign!(E5M2, f32; INPUT_NAN_BITS, 0x7d);
 }
 
+mod comparison {
+    use super::{E5M2, E5M2Ty, INPUT_NAN_BITS, common};
+
+    common::check_comparison!(E5M2, E5M2Ty, f32; 0x04, INPUT_NAN_BITS);
+}
+
 mod addition {
     use super::{ARITHMETIC_NAN_BITS, E5M2, E5M2Ty, INPUT_NAN_BITS, common};
     use typefloat::typenum::{Sum, assert_type_eq};

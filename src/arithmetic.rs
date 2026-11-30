@@ -2,9 +2,11 @@ use core::{
     marker::PhantomData,
     ops::{Add, Sub},
 };
-use typenum::{Bit, Cmp, Compare, Diff, Equal, Less, NonZero, PInt, Sum, U0, UInt, Unsigned, Z0};
+use typenum::{Bit, Cmp, Compare, Diff, NonZero, PInt, Sum, U0, Unsigned, Z0};
 
-use crate::float::{Fields, Float, Format};
+use crate::float::{
+    ClassOf, ClassifyExponent, Fields, Float, Format, Infinity, NaN, Normal, Subnormal, Zero,
+};
 
 mod add;
 mod div;
@@ -14,9 +16,6 @@ mod sign;
 
 pub struct Finite<Original, Exponent, Significand>(PhantomData<(Original, Exponent, Significand)>);
 pub struct Special<Kind, Original>(PhantomData<(Kind, Original)>);
-pub struct Zero;
-pub struct Infinity;
-pub struct NaN;
 
 pub trait EncodeSpecial<Fmt: Format, S: Bit> {
     type Output: Fields + Default;
@@ -45,42 +44,39 @@ where
     Fmt: Format,
     Self: Fields,
     E: Cmp<Fmt::MaxExponentField>,
-    (E, F): DecodeExponent<Fmt, Self, Compare<E, Fmt::MaxExponentField>>,
+    (E, F): ClassifyExponent<Compare<E, Fmt::MaxExponentField>>
+        + DecodeFields<Fmt, Self, ClassOf<Fmt, E, F>>,
 {
-    type Output = <(E, F) as DecodeExponent<Fmt, Self, Compare<E, Fmt::MaxExponentField>>>::Output;
+    type Output = <(E, F) as DecodeFields<Fmt, Self, ClassOf<Fmt, E, F>>>::Output;
 }
 
-// Matching the fields keeps the classifier independent of the Float bounds,
-// which can recurse while the compiler infers arithmetic operands.
-pub trait DecodeExponent<Fmt, Original, Order> {
+pub trait DecodeFields<Fmt, Original, Class> {
     type Output;
 }
 
-impl<Fmt, Original> DecodeExponent<Fmt, Original, Less> for (U0, U0) {
+impl<Fmt, Original, E, F> DecodeFields<Fmt, Original, Zero> for (E, F) {
     type Output = Special<Zero, Original>;
 }
 
-impl<Fmt: Format, Original, U, B> DecodeExponent<Fmt, Original, Less> for (U0, UInt<U, B>) {
-    type Output = Finite<Original, Fmt::MinExponent, UInt<U, B>>;
+impl<Fmt: Format, Original, E, F> DecodeFields<Fmt, Original, Subnormal> for (E, F) {
+    type Output = Finite<Original, Fmt::MinExponent, F>;
 }
 
-impl<Fmt, Original, U, B, F> DecodeExponent<Fmt, Original, Less> for (UInt<U, B>, F)
+impl<Fmt, Original, E, F> DecodeFields<Fmt, Original, Normal> for (E, F)
 where
     Fmt: Format,
-    U: Unsigned,
-    B: Bit,
-    PInt<UInt<U, B>>: Sub<Fmt::ExponentOffset>,
+    E: Unsigned + NonZero,
+    PInt<E>: Sub<Fmt::ExponentOffset>,
     Fmt::FractionUnit: Add<F>,
 {
-    type Output =
-        Finite<Original, Diff<PInt<UInt<U, B>>, Fmt::ExponentOffset>, Sum<Fmt::FractionUnit, F>>;
+    type Output = Finite<Original, Diff<PInt<E>, Fmt::ExponentOffset>, Sum<Fmt::FractionUnit, F>>;
 }
 
-impl<Fmt, Original, E> DecodeExponent<Fmt, Original, Equal> for (E, U0) {
+impl<Fmt, Original, E, F> DecodeFields<Fmt, Original, Infinity> for (E, F) {
     type Output = Special<Infinity, Original>;
 }
 
-impl<Fmt, Original, E, U, B> DecodeExponent<Fmt, Original, Equal> for (E, UInt<U, B>) {
+impl<Fmt, Original, E, F> DecodeFields<Fmt, Original, NaN> for (E, F) {
     type Output = Special<NaN, Original>;
 }
 

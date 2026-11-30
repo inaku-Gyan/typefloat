@@ -87,6 +87,22 @@ signed zeros, and infinities. Overflow produces signed infinity. Each format's
 value trait documents its canonical arithmetic NaN encoding.
 [Format modules](src/formats/)
 
+## Comparison
+
+`typefloat::cmp::PartialCompare<A, B>` compares values of the same format.
+It yields `typenum::Less`, `Equal`, `Greater`, or `cmp::Unordered` if either
+operand is NaN. Signed zeros compare as equal. The `typenum` aliases `Le`,
+`LeEq`, `Gr`, `GrEq`, `Eq`, and `NotEq` yield `B0` or `B1`.
+
+```rust
+use typefloat::F32;
+use typefloat::cmp::PartialCompare;
+use typefloat::typenum::{B1, Eq, Less, assert_type_eq};
+
+assert_type_eq!(PartialCompare<F32!(0.25), F32!(0.5)>, Less);
+assert_type_eq!(Eq<F32!(-0.0), F32!(0.0)>, B1);
+```
+
 ## Development
 
 - `just check` checks formatting, lints with Clippy, and runs tests including doctests.
