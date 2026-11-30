@@ -22,13 +22,11 @@
 #![no_std]
 
 mod arithmetic;
-#[cfg(test)]
-mod e5m2;
-mod f32;
 mod float;
+mod formats;
 mod macros;
 
-pub use f32::{F32, F32Ty};
+pub use formats::{F32, F32Ty};
 pub use typenum;
 
 #[doc(hidden)]
