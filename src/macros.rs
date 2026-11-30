@@ -17,9 +17,9 @@ impl ToBit for ConstBit<true> {
 #[doc(hidden)]
 #[macro_export]
 macro_rules! __float_bits {
-    ($format:ident, $word:ty, $bits:expr;
+    ($module:ident::$format:ident, $word:ty, $bits:expr;
         $sign:literal; $($exponent:literal),+; $($fraction:literal),+ $(,)?) => {
-        $crate::$format<
+        $crate::formats::$module::$format<
             $crate::__float_bits!(@bit $word, $bits; $sign),
             $crate::__float_bits!(@uint $word, $bits; $($exponent),+),
             $crate::__float_bits!(@uint $word, $bits; $($fraction),+),

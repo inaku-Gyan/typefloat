@@ -1,25 +1,30 @@
 //! Type-level binary floating-point numbers for stable Rust.
 //!
-//! Floating-point bit patterns are represented by zero-sized types. Use [`F32!`](macro@F32)
-//! or [`E5M2!`](macro@E5M2) to construct a type from a constant expression or from
-//! raw bits. Addition, subtraction, multiplication, and division use the
-//! standard operator traits [`core::ops::Add`], [`core::ops::Sub`],
-//! [`core::ops::Mul`], and [`core::ops::Div`].
+//! Floating-point bit patterns are represented by zero-sized types. Use
+//! [`F32!`](macro@F32) or [`E5M2!`](macro@formats::e5m2::E5M2) to construct a
+//! type from a constant expression or raw bits. Addition, subtraction,
+//! multiplication, and division use the standard operator traits
+//! [`core::ops::Add`], [`core::ops::Sub`], [`core::ops::Mul`], and
+//! [`core::ops::Div`].
 //! Negation and absolute value change the sign bit and preserve the exponent
 //! and fraction, including NaN payloads. See [`typenum::Negate`] and
 //! [`typenum::AbsVal`].
 //!
 //! The modules in [`formats`] each provide a type, constructor macro, and value
-//! trait. These names are also available at the crate root. Binary16, bfloat16,
-//! and binary64 also have the aliases [`F16`](type@F16), [`BF16`](type@BF16),
-//! and [`F64`](type@F64).
+//! trait. Binary16, bfloat16, binary32, and binary64 have the crate-root aliases
+//! [`F16`](type@F16), [`BF16`](type@BF16), [`F32`](type@F32), and [`F64`](type@F64)
+//! for their types, macros, and value traits.
 //!
-//! The IEEE 754 binary32 format is named [`E8M23`](type@E8M23) for its 8 exponent
-//! bits and 23 trailing fraction bits. `F32` aliases that type, [`F32!`](macro@F32)
-//! aliases [`E8M23!`](macro@E8M23), and `F32Ty` aliases [`E8M23Ty`].
+//! The IEEE 754 binary32 format is named [`E8M23`](type@formats::e8m23::E8M23)
+//! for its 8 exponent bits and 23 trailing fraction bits. `F32` aliases that
+//! type, [`F32!`](macro@F32) aliases [`E8M23!`](macro@formats::e8m23::E8M23), and
+//! `F32Ty` aliases [`E8M23Ty`](formats::e8m23::E8M23Ty).
 //!
 //! ```
-//! use typefloat::{E5M2, E5M2Ty, E8M23, F32, F32Ty, typenum::{Prod, Quot, Sum, assert_type_eq}};
+//! use typefloat::formats::e5m2::{E5M2, E5M2Ty};
+//! use typefloat::formats::e8m23::E8M23;
+//! use typefloat::typenum::{Prod, Quot, Sum, assert_type_eq};
+//! use typefloat::{F32, F32Ty};
 //!
 //! type F32Half = F32!(1.0 / 2.0);
 //! assert_type_eq!(F32Half, E8M23!(0.5));
@@ -46,17 +51,11 @@ mod float;
 pub mod formats;
 mod macros;
 
-pub use self::{
-    E5M10 as F16, E5M10Ty as F16Ty, E8M7 as BF16, E8M7Ty as BF16Ty, E8M23 as F32, E8M23Ty as F32Ty,
-    E11M52 as F64, E11M52Ty as F64Ty,
-};
-// The format modules import these names with the constructors exported at the root.
 pub use formats::{
-    e5m2::encoding::{E5M2, E5M2Ty},
-    e5m10::encoding::{E5M10, E5M10Ty},
-    e8m7::encoding::{E8M7, E8M7Ty},
-    e8m23::encoding::{E8M23, E8M23Ty},
-    e11m52::encoding::{E11M52, E11M52Ty},
+    e5m10::{E5M10 as F16, E5M10Ty as F16Ty},
+    e8m7::{E8M7 as BF16, E8M7Ty as BF16Ty},
+    e8m23::{E8M23 as F32, E8M23Ty as F32Ty},
+    e11m52::{E11M52 as F64, E11M52Ty as F64Ty},
 };
 pub use typenum;
 

@@ -1,7 +1,8 @@
 //! Type-level OFP8 E5M2 numbers.
 
 #[doc(inline)]
-pub use crate::{E5M2, E5M2Ty};
+pub use crate::E5M2;
+pub use encoding::{E5M2, E5M2Ty};
 
 pub(crate) mod encoding {
     use typenum::{B0, Bit, N16, P13, P17, U0, U2, U3, U4, U31, Unsigned};
@@ -32,20 +33,23 @@ pub(crate) mod encoding {
     /// `Sign` is a [`typenum::Bit`]. The biased `Exponent` and trailing `Fraction`
     /// are unsigned typenum integers with up to 5 and 2 bits respectively. Each
     /// integer uses the shortest binary representation, with `U0` for zero.
-    /// Use [`E5M2!`](macro@crate::E5M2) to construct the type from a constant expression.
+    /// Use [`E5M2!`](macro@crate::formats::e5m2::E5M2) to construct the type
+    /// from a constant expression.
     ///
     /// The compiler checks these fields in function signatures and struct fields.
     /// A standalone type alias can defer the check until it is used.
     ///
     /// ```compile_fail
-    /// use typefloat::{E5M2, typenum::{B0, U0, U32}};
+    /// use typefloat::formats::e5m2::E5M2;
+    /// use typefloat::typenum::{B0, U0, U32};
     /// type Bad = E5M2<B0, U32, U0>;
     /// fn take(_: Bad) {}
     /// ```
     ///
     /// ```compile_fail
     /// use core::marker::PhantomData;
-    /// use typefloat::{E5M2, typenum::{B0, U0, UInt}};
+    /// use typefloat::formats::e5m2::E5M2;
+    /// use typefloat::typenum::{B0, U0, UInt};
     /// struct Tag(PhantomData<E5M2<B0, U0, UInt<U0, B0>>>);
     /// ```
     ///
@@ -72,7 +76,8 @@ pub(crate) mod encoding {
             (Self::Sign::U8 << 7) | (Self::Exponent::U8 << FRACTION_BITS) | Self::Fraction::U8;
     }
 
-    /// Constructs an [`E5M2`](type@crate::E5M2) type from a concrete constant expression.
+    /// Constructs an [`E5M2`](type@crate::formats::e5m2::E5M2) type from a concrete
+    /// constant expression.
     ///
     /// `E5M2!(value)` rounds an `f32` expression to nearest, ties to even, with
     /// signed infinity on overflow and `0x7e` for NaN.
@@ -91,13 +96,13 @@ pub(crate) mod encoding {
     /// ```
     ///
     /// ```compile_fail
-    /// use typefloat::{E5M2, E5M2Ty};
+    /// use typefloat::formats::e5m2::{E5M2, E5M2Ty};
     /// let _ = <E5M2!(bits 0x100) as E5M2Ty>::BITS;
     /// ```
     #[macro_export]
     macro_rules! E5M2 {
     (bits $bits:expr $(,)?) => {
-        $crate::__float_bits!(E5M2, ::core::primitive::u8, $bits;
+        $crate::__float_bits!(e5m2::E5M2, ::core::primitive::u8, $bits;
             7;
             6, 5, 4, 3, 2;
             1, 0

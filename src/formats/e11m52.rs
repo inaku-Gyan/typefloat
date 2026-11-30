@@ -1,7 +1,8 @@
 //! Type-level IEEE 754 binary64 numbers.
 
 #[doc(inline)]
-pub use crate::{E11M52, E11M52Ty};
+pub use crate::E11M52;
+pub use encoding::{E11M52, E11M52Ty};
 
 pub(crate) mod encoding {
     use typenum::{
@@ -32,20 +33,23 @@ pub(crate) mod encoding {
     /// `Sign` is a [`typenum::Bit`]. The biased `Exponent` and trailing `Fraction`
     /// are unsigned typenum integers with up to 11 and 52 bits respectively. Each
     /// integer uses the shortest binary representation, with `U0` for zero.
-    /// Use [`E11M52!`](macro@crate::E11M52) to construct the type from a constant expression.
+    /// Use [`E11M52!`](macro@crate::formats::e11m52::E11M52) to construct the type
+    /// from a constant expression.
     ///
     /// The compiler checks these fields in function signatures and struct fields.
     /// A standalone type alias can defer the check until it is used.
     ///
     /// ```compile_fail
-    /// use typefloat::{E11M52, typenum::{B0, U0, U2048}};
+    /// use typefloat::formats::e11m52::E11M52;
+    /// use typefloat::typenum::{B0, U0, U2048};
     /// type Bad = E11M52<B0, U2048, U0>;
     /// fn take(_: Bad) {}
     /// ```
     ///
     /// ```compile_fail
     /// use core::marker::PhantomData;
-    /// use typefloat::{E11M52, typenum::{B0, U0, UInt}};
+    /// use typefloat::formats::e11m52::E11M52;
+    /// use typefloat::typenum::{B0, U0, UInt};
     /// struct Tag(PhantomData<E11M52<B0, U0, UInt<U0, B0>>>);
     /// ```
     ///
@@ -70,7 +74,8 @@ pub(crate) mod encoding {
             ((Self::Sign::U8 as u64) << 63) | (Self::Exponent::U64 << 52) | Self::Fraction::U64;
     }
 
-    /// Constructs an [`E11M52`](type@crate::E11M52) type from a concrete constant expression.
+    /// Constructs an [`E11M52`](type@crate::formats::e11m52::E11M52) type from a
+    /// concrete constant expression.
     ///
     /// `E11M52!(value)` uses the bit pattern of an `f64` expression.
     /// `E11M52!(bits value)` takes the original `u64` encoding, including signed zero
@@ -86,13 +91,13 @@ pub(crate) mod encoding {
     /// ```
     ///
     /// ```compile_fail
-    /// use typefloat::{E11M52, E11M52Ty};
+    /// use typefloat::formats::e11m52::{E11M52, E11M52Ty};
     /// let _ = <E11M52!(bits 0x1_0000_0000_0000_0000) as E11M52Ty>::BITS;
     /// ```
     #[macro_export]
     macro_rules! E11M52 {
         (bits $bits:expr $(,)?) => {
-            $crate::__float_bits!(E11M52, ::core::primitive::u64, $bits;
+            $crate::__float_bits!(e11m52::E11M52, ::core::primitive::u64, $bits;
                 63;
                 62, 61, 60, 59, 58, 57, 56, 55, 54, 53, 52;
                 51, 50, 49, 48, 47, 46, 45, 44, 43, 42, 41, 40, 39,

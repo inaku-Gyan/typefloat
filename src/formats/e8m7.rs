@@ -1,7 +1,8 @@
 //! Type-level bfloat16 numbers.
 
 #[doc(inline)]
-pub use crate::{E8M7, E8M7Ty};
+pub use crate::E8M7;
+pub use encoding::{E8M7, E8M7Ty};
 
 pub(crate) mod encoding {
     use typenum::{B0, Bit, N133, P120, P134, U0, U8, U64, U128, U255, Unsigned};
@@ -32,20 +33,23 @@ pub(crate) mod encoding {
     /// `Sign` is a [`typenum::Bit`]. The biased `Exponent` and trailing `Fraction`
     /// are unsigned typenum integers with up to 8 and 7 bits respectively. Each
     /// integer uses the shortest binary representation, with `U0` for zero.
-    /// Use [`E8M7!`](macro@crate::E8M7) to construct the type from a constant expression.
+    /// Use [`E8M7!`](macro@crate::formats::e8m7::E8M7) to construct the type
+    /// from a constant expression.
     ///
     /// The compiler checks these fields in function signatures and struct fields.
     /// A standalone type alias can defer the check until it is used.
     ///
     /// ```compile_fail
-    /// use typefloat::{E8M7, typenum::{B0, U0, U256}};
+    /// use typefloat::formats::e8m7::E8M7;
+    /// use typefloat::typenum::{B0, U0, U256};
     /// type Bad = E8M7<B0, U256, U0>;
     /// fn take(_: Bad) {}
     /// ```
     ///
     /// ```compile_fail
     /// use core::marker::PhantomData;
-    /// use typefloat::{E8M7, typenum::{B0, U0, UInt}};
+    /// use typefloat::formats::e8m7::E8M7;
+    /// use typefloat::typenum::{B0, U0, UInt};
     /// struct Tag(PhantomData<E8M7<B0, U0, UInt<U0, B0>>>);
     /// ```
     ///
@@ -72,7 +76,8 @@ pub(crate) mod encoding {
             | Self::Fraction::U16;
     }
 
-    /// Constructs an [`E8M7`](type@crate::E8M7) type from a concrete constant expression.
+    /// Constructs an [`E8M7`](type@crate::formats::e8m7::E8M7) type from a concrete
+    /// constant expression.
     ///
     /// `E8M7!(value)` rounds an `f32` expression to nearest, ties to even, with
     /// signed infinity on overflow and `0x7fc0` for NaN.
@@ -91,13 +96,13 @@ pub(crate) mod encoding {
     /// ```
     ///
     /// ```compile_fail
-    /// use typefloat::{E8M7, E8M7Ty};
+    /// use typefloat::formats::e8m7::{E8M7, E8M7Ty};
     /// let _ = <E8M7!(bits 0x1_0000) as E8M7Ty>::BITS;
     /// ```
     #[macro_export]
     macro_rules! E8M7 {
         (bits $bits:expr $(,)?) => {
-            $crate::__float_bits!(E8M7, ::core::primitive::u16, $bits;
+            $crate::__float_bits!(e8m7::E8M7, ::core::primitive::u16, $bits;
                 15;
                 14, 13, 12, 11, 10, 9, 8, 7;
                 6, 5, 4, 3, 2, 1, 0

@@ -27,8 +27,8 @@ assert_eq!(Quarter::VALUE, 0.25_f32);
 | bfloat16 | `E8M7`, `E8M7!` | `E8M7Ty` | `BF16`, `BF16!`, `BF16Ty` |
 | OFP8 E5M2 | `E5M2`, `E5M2!` | `E5M2Ty` | — |
 
-All names in the table are available at the crate root. The primary names are
-also exported from their format modules, such as `typefloat::formats::e8m23`.
+Import each format's type, macro, and value trait from its module, such as
+`typefloat::formats::e8m23`. The aliases are available at the crate root.
 Each value trait exposes `BITS` as the raw unsigned encoding and `VALUE` as a
 primitive float (`f64` for binary64 and `f32` for the other formats).
 
@@ -41,7 +41,7 @@ encode `f64` and `f32` bit patterns directly. The narrower constructors round
 zeros and NaN payloads.
 
 ```rust
-use typefloat::E5M2;
+use typefloat::formats::e5m2::E5M2;
 use typefloat::typenum::assert_type_eq;
 
 // The midpoint 1.125 rounds to 1.0, encoded as 0x3c.
