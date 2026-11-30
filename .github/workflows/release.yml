@@ -93,3 +93,39 @@ jobs:
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
         run: cargo publish --locked
+
+  github-release:
+    name: Publish GitHub Release
+    needs: publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Create release for the published tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$GITHUB_REF_NAME
+          prerelease=false
+          if [[ "${tag%%+*}" == *-* ]]; then
+            prerelease=true
+          fi
+
+          if release=$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" \
+              --json isDraft,isPrerelease 2>/dev/null); then
+            if jq -e --argjson prerelease "$prerelease" \
+                '.isDraft == false and .isPrerelease == $prerelease' <<< "$release" >/dev/null; then
+              echo "GitHub Release $tag is already published."
+              exit 0
+            fi
+            echo "::error::Check the publication and prerelease status of GitHub Release $tag."
+            exit 1
+          fi
+
+          gh release create "$tag" \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --title "$tag" \
+            --generate-notes \
+            --prerelease="$prerelease"
