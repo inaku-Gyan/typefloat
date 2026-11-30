@@ -1,3 +1,5 @@
+//! FP8 format used to test the shared arithmetic.
+
 use typenum::{B0, Bit, N16, P13, P17, Prod, Sum, U0, U2, U3, U4, U31, assert_type_eq};
 
 use crate::float::{Float, Format};

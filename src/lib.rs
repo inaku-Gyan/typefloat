@@ -22,6 +22,8 @@
 #![no_std]
 
 mod arithmetic;
+#[cfg(test)]
+mod e5m2;
 mod f32;
 mod float;
 mod macros;
