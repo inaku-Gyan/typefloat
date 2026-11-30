@@ -62,6 +62,15 @@ mod encoding {
         assert_type_eq!(Half, F64!(bits, 0x3fe0_0000_0000_0000));
         assert_eq!(<Half as F64Ty>::BITS, 0x3fe0_0000_0000_0000);
     }
+
+    #[test]
+    fn nests_f64_constructors_at_default_recursion_limit() {
+        use typefloat::{F64, F64Ty};
+
+        type Nested = F64!(<F64!(<F64!(1.0)>::VALUE)>::VALUE);
+        assert_type_eq!(Nested, F64!(1.0));
+        assert_eq!(Nested::BITS, 0x3ff0_0000_0000_0000);
+    }
 }
 
 mod sign {

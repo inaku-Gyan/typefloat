@@ -77,5 +77,5 @@ pub mod __private {
         e4m3::e4m3_bits_from_f32, e5m2::e5m2_bits_from_f32, e5m10::e5m10_bits_from_f32,
         e8m7::e8m7_bits_from_f32,
     };
-    pub use crate::macros::{ConstBit, ToBit};
+    pub use crate::macros::{AppendNibble, ConstBit, ToBit};
 }
