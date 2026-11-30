@@ -7,6 +7,7 @@ use typenum::{Bit, Cmp, Compare, Diff, Equal, Less, NonZero, PInt, Sum, U0, UInt
 use crate::float::{Fields, Float, Format};
 
 mod add;
+mod div;
 mod mul;
 mod round;
 mod sign;
@@ -16,6 +17,22 @@ pub struct Special<Kind, Original>(PhantomData<(Kind, Original)>);
 pub struct Zero;
 pub struct Infinity;
 pub struct NaN;
+
+pub trait EncodeSpecial<Fmt: Format, S: Bit> {
+    type Output: Fields + Default;
+}
+
+impl<Fmt: Format, S: Bit> EncodeSpecial<Fmt, S> for Zero {
+    type Output = Fmt::Zero<S>;
+}
+
+impl<Fmt: Format, S: Bit> EncodeSpecial<Fmt, S> for Infinity {
+    type Output = Fmt::Infinity<S>;
+}
+
+impl<Fmt: Format, S: Bit> EncodeSpecial<Fmt, S> for NaN {
+    type Output = Fmt::NaN;
+}
 
 pub trait Decode: Fields {
     type Output;

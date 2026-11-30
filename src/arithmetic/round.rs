@@ -1,15 +1,16 @@
 use core::ops::{Add, BitAnd, BitOr, Shl, Shr, Sub};
 use typenum::{
-    And, B0, B1, Bit, Diff, Gr, GrEq, IsGreater, IsGreaterOrEqual, IsLess, Le, Len, Length, Max,
-    Maximum, NInt, NonZero, Or, P1, PInt, Shleft, Shright, Sub1, Sum, U0, U1, UInt, Unsigned, Z0,
-    uint::GetBit,
+    And, B0, B1, Bit, Diff, Gr, GrEq, IsGreater, IsGreaterOrEqual, IsLess, IsNotEqual, Le, Len,
+    Length, Max, Maximum, NInt, NonZero, NotEq, Or, P1, PInt, Shleft, Shright, Sub1, Sum, U0, U1,
+    UInt, Unsigned, Z0, uint::GetBit,
 };
 
 use super::{ToUnsigned, UnsignedOf};
 use crate::float::{Fields, Float, Format};
 
-// The exact input is Significand * 2^Exponent. Choose the final unit before
-// discarding any bits, including when that unit is the subnormal quantum.
+// The significand is scaled by 2^Exponent. For division, the remainder
+// contributes a fraction below the low quotient bit. Choose the final unit
+// before discarding any bits, including for subnormal results.
 pub trait RoundPack<Fmt: Format, Sign: Bit, Exponent> {
     type Output: Fields + Default;
 }
@@ -22,25 +23,32 @@ type PrecisionShift<M, Fmt> = Diff<PInt<Length<M>>, PInt<<Fmt as Format>::Precis
 type SubnormalShift<Fmt, E> = Diff<<Fmt as Format>::MinExponent, E>;
 type Shift<M, Fmt, E> = Maximum<PrecisionShift<M, Fmt>, SubnormalShift<Fmt, E>>;
 
-impl<Fmt, S, E, U, B> RoundPack<Fmt, S, E> for UInt<U, B>
+impl<Fmt: Format, S: Bit, E, U, B> RoundPack<Fmt, S, E> for UInt<U, B>
+where
+    (Self, U0): RoundPack<Fmt, S, E>,
+{
+    type Output = <(Self, U0) as RoundPack<Fmt, S, E>>::Output;
+}
+
+impl<Fmt, S, E, M, R> RoundPack<Fmt, S, E> for (M, R)
 where
     Fmt: Format,
     S: Bit,
-    Self: Len,
-    Length<Self>: Unsigned + NonZero,
-    PInt<Length<Self>>: Sub<PInt<Fmt::Precision>>,
+    M: Len,
+    Length<M>: Unsigned + NonZero,
+    PInt<Length<M>>: Sub<PInt<Fmt::Precision>>,
     Fmt::MinExponent: Sub<E>,
-    PrecisionShift<Self, Fmt>: Max<SubnormalShift<Fmt, E>>,
-    Self: RoundAt<Fmt, S, E, Shift<Self, Fmt, E>>,
+    PrecisionShift<M, Fmt>: Max<SubnormalShift<Fmt, E>>,
+    Self: RoundAt<Fmt, S, E, Shift<M, Fmt, E>>,
 {
-    type Output = <Self as RoundAt<Fmt, S, E, Shift<Self, Fmt, E>>>::Output;
+    type Output = <Self as RoundAt<Fmt, S, E, Shift<M, Fmt, E>>>::Output;
 }
 
 pub trait RoundAt<Fmt: Format, S: Bit, E, Shift> {
     type Output: Fields + Default;
 }
 
-impl<Fmt, S, E, M> RoundAt<Fmt, S, E, Z0> for M
+impl<Fmt, S, E, M> RoundAt<Fmt, S, E, Z0> for (M, U0)
 where
     Fmt: Format,
     S: Bit,
@@ -49,7 +57,7 @@ where
     type Output = <M as Encode<Fmt, S, E>>::Output;
 }
 
-impl<Fmt, S, E, M, K> RoundAt<Fmt, S, E, NInt<K>> for M
+impl<Fmt, S, E, M, K> RoundAt<Fmt, S, E, NInt<K>> for (M, U0)
 where
     Fmt: Format,
     S: Bit,
@@ -61,16 +69,19 @@ where
     type Output = <Shleft<M, K> as Encode<Fmt, S, Sum<E, NInt<K>>>>::Output;
 }
 
-impl<Fmt, S, E, M, K> RoundAt<Fmt, S, E, PInt<K>> for M
+type RoundedRight<M, K, R> = <M as RoundRight<K, NotEq<R, U0>>>::Output;
+
+impl<Fmt, S, E, M, K, R> RoundAt<Fmt, S, E, PInt<K>> for (M, R)
 where
     Fmt: Format,
     S: Bit,
     K: Unsigned + NonZero,
-    M: RoundRight<K, B0>,
+    R: IsNotEqual<U0>,
+    M: RoundRight<K, NotEq<R, U0>>,
     E: Add<PInt<K>>,
-    <M as RoundRight<K, B0>>::Output: Encode<Fmt, S, Sum<E, PInt<K>>>,
+    RoundedRight<M, K, R>: Encode<Fmt, S, Sum<E, PInt<K>>>,
 {
-    type Output = <<M as RoundRight<K, B0>>::Output as Encode<Fmt, S, Sum<E, PInt<K>>>>::Output;
+    type Output = <RoundedRight<M, K, R> as Encode<Fmt, S, Sum<E, PInt<K>>>>::Output;
 }
 
 // Drop low bits until the last discarded bit. A high guard bit rounds up if

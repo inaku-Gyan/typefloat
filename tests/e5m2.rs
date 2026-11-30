@@ -122,3 +122,27 @@ mod multiplication {
     matches_product_bits!(E5M2!(bits 0x03), E5M2!(0.5), 0x02);
     matches_product_bits!(E5M2!(bits 0x03), E5M2!(1.25), 0x04);
 }
+
+mod division {
+    use super::{ARITHMETIC_NAN_BITS, E5M2, E5M2Ty, INPUT_NAN_BITS, common};
+    use typefloat::typenum::{Quot, assert_type_eq};
+
+    common::check_division!(E5M2, E5M2Ty; INPUT_NAN_BITS, ARITHMETIC_NAN_BITS);
+
+    macro_rules! matches_quotient_bits {
+        ($left:ty, $right:ty, $bits:literal) => {
+            assert_type_eq!(Quot<$left, $right>, E5M2!(bits $bits));
+        };
+    }
+
+    matches_quotient_bits!(E5M2!(6.0), E5M2!(-2.0), 0xc2);
+    matches_quotient_bits!(E5M2!(1.0), E5M2!(3.0), 0x35);
+    matches_quotient_bits!(E5M2!(1.0), E5M2!(1.75), 0x39);
+    matches_quotient_bits!(E5M2!(bits 0x01), E5M2!(2.0), 0x00);
+    matches_quotient_bits!(E5M2!(bits 0x81), E5M2!(2.0), 0x80);
+    matches_quotient_bits!(E5M2!(bits 0x01), E5M2!(1.75), 0x01);
+    matches_quotient_bits!(E5M2!(bits 0x03), E5M2!(2.0), 0x02);
+    matches_quotient_bits!(E5M2!(bits 0x07), E5M2!(2.0), 0x04);
+    matches_quotient_bits!(E5M2!(bits 0x7b), E5M2!(1.0), 0x7b);
+    matches_quotient_bits!(E5M2!(bits 0xfb), E5M2!(0.875), 0xfc);
+}

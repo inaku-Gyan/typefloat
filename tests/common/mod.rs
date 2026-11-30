@@ -217,6 +217,68 @@ macro_rules! check_subtraction {
     };
 }
 
+macro_rules! check_division {
+    ($float:ident, $float_ty:ident; $nan_bits:expr, $arithmetic_nan_bits:expr) => {
+        #[test]
+        fn generic_quotient_reduces_to_the_expected_type() {
+            use core::ops::Div;
+
+            fn divide<L, R>(left: L, right: R) -> L::Output
+            where
+                L: $float_ty + Div<R, Output: $float_ty>,
+                R: $float_ty,
+            {
+                left / right
+            }
+
+            let _: $float!(-0.25) = divide(<$float!(0.5)>::new(), <$float!(-2.0)>::new());
+        }
+
+        #[test]
+        fn signed_zeros_and_infinities() {
+            use typefloat::typenum::{Quot, assert_type_eq};
+
+            type Zero = $float!(0.0);
+            type NegativeZero = $float!(-0.0);
+            type Infinity = $float!(f32::INFINITY);
+            type NegativeInfinity = $float!(f32::NEG_INFINITY);
+            type Three = $float!(3.0);
+            type NegativeThree = $float!(-3.0);
+
+            assert_type_eq!(Quot<Three, NegativeZero>, NegativeInfinity);
+            assert_type_eq!(Quot<NegativeThree, NegativeZero>, Infinity);
+            assert_type_eq!(Quot<Infinity, NegativeZero>, NegativeInfinity);
+            assert_type_eq!(Quot<NegativeInfinity, NegativeThree>, Infinity);
+            assert_type_eq!(Quot<NegativeZero, Three>, NegativeZero);
+            assert_type_eq!(Quot<NegativeZero, NegativeThree>, Zero);
+            assert_type_eq!(Quot<Three, NegativeInfinity>, NegativeZero);
+            assert_type_eq!(Quot<NegativeZero, NegativeInfinity>, Zero);
+        }
+
+        #[test]
+        fn invalid_divisions_and_nans() {
+            use typefloat::typenum::{Quot, assert_type_eq};
+
+            type Zero = $float!(0.0);
+            type NegativeZero = $float!(-0.0);
+            type Infinity = $float!(f32::INFINITY);
+            type NegativeInfinity = $float!(f32::NEG_INFINITY);
+            type Three = $float!(3.0);
+            type Nan = $float! { bits $nan_bits };
+            type ArithmeticNan = $float! { bits $arithmetic_nan_bits };
+
+            assert_type_eq!(Quot<Zero, NegativeZero>, ArithmeticNan);
+            assert_type_eq!(Quot<Infinity, NegativeInfinity>, ArithmeticNan);
+            assert_type_eq!(Quot<Nan, Three>, ArithmeticNan);
+            assert_type_eq!(Quot<Three, Nan>, ArithmeticNan);
+            assert_type_eq!(Quot<Nan, Zero>, ArithmeticNan);
+            assert_type_eq!(Quot<Infinity, Nan>, ArithmeticNan);
+            assert_type_eq!(Quot<Nan, Nan>, ArithmeticNan);
+        }
+    };
+}
+
 pub(crate) use {
-    check_addition, check_encoding, check_multiplication, check_sign, check_subtraction,
+    check_addition, check_division, check_encoding, check_multiplication, check_sign,
+    check_subtraction,
 };

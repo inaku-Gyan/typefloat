@@ -2,8 +2,9 @@
 //!
 //! Floating-point bit patterns are represented by zero-sized types. Use [`F32!`](macro@F32)
 //! or [`E5M2!`](macro@E5M2) to construct a type from a constant expression or from
-//! raw bits. Addition, subtraction, and multiplication use [`core::ops::Add`],
-//! [`core::ops::Sub`], and [`core::ops::Mul`].
+//! raw bits. Addition, subtraction, multiplication, and division use the
+//! standard operator traits [`core::ops::Add`], [`core::ops::Sub`],
+//! [`core::ops::Mul`], and [`core::ops::Div`].
 //! Negation and absolute value change the sign bit and preserve the exponent
 //! and fraction, including NaN payloads. See [`typenum::Negate`] and
 //! [`typenum::AbsVal`].
@@ -13,17 +14,19 @@
 //! aliases [`E8M23!`](macro@E8M23), and `F32Ty` aliases [`E8M23Ty`].
 //!
 //! ```
-//! use typefloat::{E5M2, E5M2Ty, E8M23, F32, F32Ty, typenum::{Prod, Sum, assert_type_eq}};
+//! use typefloat::{E5M2, E5M2Ty, E8M23, F32, F32Ty, typenum::{Prod, Quot, Sum, assert_type_eq}};
 //!
 //! type F32Half = F32!(1.0 / 2.0);
 //! assert_type_eq!(F32Half, E8M23!(0.5));
 //! type F32Quarter = Prod<F32Half, F32Half>;
 //! assert_type_eq!(Sum<F32Quarter, F32Half>, F32!(0.75));
+//! assert_type_eq!(Quot<F32Quarter, F32Half>, F32Half);
 //! assert_eq!(F32Quarter::VALUE, 0.25);
 //!
 //! type E5M2Half = E5M2!(1.0 / 2.0);
 //! type E5M2Quarter = Prod<E5M2Half, E5M2Half>;
 //! assert_type_eq!(Sum<E5M2Quarter, E5M2Half>, E5M2!(0.75));
+//! assert_type_eq!(Quot<E5M2Quarter, E5M2Half>, E5M2Half);
 //! assert_eq!(E5M2Quarter::VALUE, 0.25);
 //! ```
 //!

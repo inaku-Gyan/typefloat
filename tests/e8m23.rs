@@ -120,3 +120,30 @@ mod multiplication {
     matches_native_product!(f32::from_bits(3), 0.5);
     matches_native_product!(f32::from_bits(0x007f_ffff), f32::from_bits(0x3f80_0001));
 }
+
+mod division {
+    use super::{ARITHMETIC_NAN_BITS, E8M23, E8M23Ty, INPUT_NAN_BITS, common};
+    use typefloat::typenum::{Quot, assert_type_eq};
+
+    common::check_division!(E8M23, E8M23Ty; INPUT_NAN_BITS, ARITHMETIC_NAN_BITS);
+
+    macro_rules! matches_native_quotient {
+        ($left:expr, $right:expr) => {
+            assert_type_eq!(Quot<E8M23!($left), E8M23!($right)>, E8M23!($left / $right));
+        };
+    }
+
+    matches_native_quotient!(6.0, -2.0);
+    matches_native_quotient!(1.0, 3.0);
+    matches_native_quotient!(1.0, f32::from_bits(0x3fff_ffff));
+    matches_native_quotient!(f32::from_bits(0x3ffe_dcbd), f32::from_bits(0x3fef_7cdb));
+    matches_native_quotient!(f32::from_bits(1), 2.0);
+    matches_native_quotient!(-f32::from_bits(1), 2.0);
+    matches_native_quotient!(f32::from_bits(1), f32::from_bits(0x3fff_ffff));
+    matches_native_quotient!(f32::from_bits(3), 2.0);
+    matches_native_quotient!(f32::from_bits(0x00ff_ffff), 2.0);
+    matches_native_quotient!(f32::from_bits(1), f32::from_bits(0x007f_ffff));
+    matches_native_quotient!(f32::from_bits(1), f32::MAX);
+    matches_native_quotient!(f32::MAX, 1.0);
+    matches_native_quotient!(f32::MAX, f32::from_bits(0x3f7f_ffff));
+}

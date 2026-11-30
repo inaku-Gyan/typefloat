@@ -1,7 +1,9 @@
 use core::ops::{Add, BitXor, Mul};
 use typenum::{Bit, Prod, Sum, Xor};
 
-use super::{Decode, Decoded, Finite, Infinity, NaN, Special, Zero, round::RoundPack};
+use super::{
+    Decode, Decoded, EncodeSpecial, Finite, Infinity, NaN, Special, Zero, round::RoundPack,
+};
 use crate::float::{Fields, Float, Format};
 
 impl<Fmt, LS, LE, LF, RS, RE, RF> Mul<Float<Fmt, RS, RE, RF>> for Float<Fmt, LS, LE, LF>
@@ -62,22 +64,6 @@ where
     <LK as ProductKind<RK>>::Output: EncodeSpecial<Fmt, S>,
 {
     type Output = <<LK as ProductKind<RK>>::Output as EncodeSpecial<Fmt, S>>::Output;
-}
-
-pub trait EncodeSpecial<Fmt: Format, S: Bit> {
-    type Output: Fields + Default;
-}
-
-impl<Fmt: Format, S: Bit> EncodeSpecial<Fmt, S> for Zero {
-    type Output = Fmt::Zero<S>;
-}
-
-impl<Fmt: Format, S: Bit> EncodeSpecial<Fmt, S> for Infinity {
-    type Output = Fmt::Infinity<S>;
-}
-
-impl<Fmt: Format, S: Bit> EncodeSpecial<Fmt, S> for NaN {
-    type Output = Fmt::NaN;
 }
 
 pub trait ProductKind<Rhs> {
