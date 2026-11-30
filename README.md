@@ -52,6 +52,8 @@ selects its Rust toolchain through `rust-toolchain.toml`.
   tests including doctests.
 - `just doc` generates API documentation at `target/doc/typefloat/index.html`.
 
+For crates.io publication, see [Releasing](docs/releasing.md).
+
 ## License
 
 Choose either license. [MIT](LICENSE-MIT) · [Apache-2.0](LICENSE-APACHE)

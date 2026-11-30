@@ -3,6 +3,8 @@ name = "typefloat"
 version = "0.1.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
+description = "Type-level binary floating-point arithmetic for no_std Rust"
+repository = "https://github.com/inaku-Gyan/typefloat"
 
 [dependencies]
 typenum = { version = "1.20.1", default-features = false }
