@@ -9,6 +9,9 @@
 //! and fraction, including NaN payloads. See [`typenum::Negate`] and
 //! [`typenum::AbsVal`].
 //!
+//! The modules in [`formats`] each provide a type, constructor macro, and value
+//! trait. These names are also available at the crate root.
+//!
 //! The IEEE 754 binary32 format is named [`E8M23`](type@E8M23) for its 8 exponent
 //! bits and 23 trailing fraction bits. `F32` aliases that type, [`F32!`](macro@F32)
 //! aliases [`E8M23!`](macro@E8M23), and `F32Ty` aliases [`E8M23Ty`].
@@ -38,15 +41,19 @@
 
 mod arithmetic;
 mod float;
-mod formats;
+pub mod formats;
 mod macros;
 
 pub use self::{E8M23 as F32, E8M23Ty as F32Ty};
-pub use formats::{E5M2, E5M2Ty, E8M23, E8M23Ty};
+// The format modules import these names with the constructors exported at the root.
+pub use formats::{
+    e5m2::encoding::{E5M2, E5M2Ty},
+    e8m23::encoding::{E8M23, E8M23Ty},
+};
 pub use typenum;
 
 #[doc(hidden)]
 pub mod __private {
-    pub use crate::formats::e5m2_bits_from_f32;
+    pub use crate::formats::e5m2::encoding::e5m2_bits_from_f32;
     pub use crate::macros::{AppendBit, ConstBit, ToBit};
 }

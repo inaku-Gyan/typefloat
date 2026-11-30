@@ -1,4 +1,4 @@
-use typefloat::{E5M2, E5M2Ty};
+use typefloat::formats::e5m2::{E5M2, E5M2Ty};
 
 mod common;
 

@@ -6,8 +6,9 @@ on stable Rust. It represents each bit pattern as a zero-sized type.
 ## Usage
 
 ```rust
+use typefloat::formats::e5m2::{E5M2, E5M2Ty};
+use typefloat::formats::e8m23::{E8M23, E8M23Ty};
 use typefloat::typenum::{Prod, Sum, assert_type_eq};
-use typefloat::{E5M2, E5M2Ty, E8M23, E8M23Ty};
 
 type Half = E8M23!(0.5);
 type Quarter = Prod<Half, Half>;
@@ -24,11 +25,12 @@ For a sibling checkout, add `typefloat = { path = "../typefloat" }` under
 
 ## Formats
 
-| Format | Type | Constructor | Trait | `BITS` |
-| --- | --- | --- | --- | --- |
-| IEEE 754 binary32 | `E8M23` | `E8M23!` | `E8M23Ty` | `u32` |
-| OFP8 E5M2 | `E5M2` | `E5M2!` | `E5M2Ty` | `u8` |
+| Format | Module | Type | Constructor | Trait | `BITS` |
+| --- | --- | --- | --- | --- | --- |
+| IEEE 754 binary32 | `formats::e8m23` | `E8M23` | `E8M23!` | `E8M23Ty` | `u32` |
+| OFP8 E5M2 | `formats::e5m2` | `E5M2` | `E5M2!` | `E5M2Ty` | `u8` |
 
+The types, constructors, and traits are also available at the crate root.
 Binary32 also has the aliases `F32`, `F32!`, and `F32Ty`. Both format traits
 expose `BITS` for the raw encoding and `VALUE` as an `f32`.
 

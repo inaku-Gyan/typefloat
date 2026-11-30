@@ -1,4 +1,4 @@
-use typefloat::{E8M23, E8M23Ty};
+use typefloat::formats::e8m23::{E8M23, E8M23Ty};
 
 mod common;
 
