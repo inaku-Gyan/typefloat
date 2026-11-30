@@ -1,5 +1,8 @@
 use core::marker::PhantomData;
-use typenum::{B1, Bit, IsLess, IsLessOrEqual, U0, U1, U255, U8388608, UInt, Unsigned};
+use typenum::{
+    B0, B1, Bit, Integer, IsLess, IsLessOrEqual, N149, NonZero, P104, P150, U0, U1, U24, U255,
+    U4194304, U8388608, UInt, Unsigned,
+};
 
 /// A type-level IEEE binary32 bit pattern.
 ///
@@ -74,11 +77,28 @@ pub struct Binary32;
 pub trait Format {
     type MaxExponentField: Unsigned;
     type FractionUnit: Unsigned;
+    type Precision: Unsigned + NonZero;
+    // The exponent scales an integer significand, including the implicit bit.
+    type ExponentOffset: Integer;
+    type MinExponent: Integer;
+    type MaxExponent: Integer;
+
+    type Zero<S: Bit>: Fields + Default;
+    type Infinity<S: Bit>: Fields + Default;
+    type NaN: Fields + Default;
 }
 
 impl Format for Binary32 {
     type MaxExponentField = U255;
     type FractionUnit = U8388608;
+    type Precision = U24;
+    type ExponentOffset = P150;
+    type MinExponent = N149;
+    type MaxExponent = P104;
+
+    type Zero<S: Bit> = Float<Self, S, U0, U0>;
+    type Infinity<S: Bit> = Float<Self, S, U255, U0>;
+    type NaN = Float<Self, B0, U255, U4194304>;
 }
 
 pub trait Fields {

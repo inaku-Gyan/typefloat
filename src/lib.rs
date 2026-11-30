@@ -1,18 +1,25 @@
 //! Type-level binary floating-point numbers for stable Rust.
 //!
 //! Floating-point bit patterns are represented by zero-sized types. Use [`F32!`](macro@F32)
-//! to construct a type from a constant expression or from raw bits.
+//! to construct a type from a constant expression or from raw bits. Multiplication
+//! computes a canonical result type with [`core::ops::Mul`].
 //!
 //! ```
-//! use typefloat::{F32, F32Ty, typenum::assert_type_eq};
+//! use typefloat::{F32, F32Ty, typenum::{Prod, assert_type_eq}};
 //!
 //! type Half = F32!(1.0 / 2.0);
+//! type Quarter = Prod<Half, Half>;
 //! assert_type_eq!(Half, F32!(bits 0x3f00_0000));
-//! assert_eq!(Half::VALUE, 0.5);
+//! assert_type_eq!(Quarter, F32!(0.25));
+//! assert_eq!(Quarter::VALUE, 0.25);
 //! ```
+//!
+//! Arithmetic rounds to nearest, ties to even, and supports subnormals, signed
+//! zeros and infinities. Arithmetic NaNs use the bit pattern `0x7fc0_0000`.
 
 #![no_std]
 
+mod arithmetic;
 mod float;
 mod macros;
 
