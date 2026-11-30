@@ -95,4 +95,4 @@ value trait documents its canonical arithmetic NaN encoding.
 
 ## License
 
-Choose either license. [MIT](LICENSE-MIT) · [Apache-2.0](LICENSE-APACHE)
+Choose either license: [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE).
