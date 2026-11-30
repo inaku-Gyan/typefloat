@@ -1,8 +1,8 @@
 use core::ops::{Add, BitAnd, BitOr, Shl, Shr, Sub};
 use typenum::{
-    And, B0, B1, Bit, Diff, Gr, GrEq, IsGreater, IsGreaterOrEqual, IsLess, IsNotEqual, Le, Len,
-    Length, Max, Maximum, NInt, NonZero, NotEq, Or, P1, PInt, Shleft, Shright, Sub1, Sum, U0, U1,
-    UInt, Unsigned, Z0, uint::GetBit,
+    And, B0, B1, Bit, Cmp, Compare, Diff, Equal, Gr, GrEq, Greater, IsGreater, IsGreaterOrEqual,
+    IsLess, IsNotEqual, Le, Len, Length, Less, Max, Maximum, NInt, NonZero, NotEq, Or, P1, PInt,
+    Shleft, Shright, Sub1, Sum, U0, U1, UInt, Unsigned, Z0, uint::GetBit,
 };
 
 use super::{ToUnsigned, UnsignedOf};
@@ -167,14 +167,44 @@ pub trait EncodeExponent<Fmt: Format, S: Bit, E> {
     type Output: Fields + Default;
 }
 
+type Overflows<Fmt, E, M> =
+    <Compare<E, <Fmt as Format>::MaxExponent> as CheckRange<Fmt, M>>::Output;
+
 impl<Fmt, S, E, M> EncodeExponent<Fmt, S, E> for M
 where
     Fmt: Format,
     S: Bit,
-    E: IsGreater<Fmt::MaxExponent>,
-    M: EncodeRange<Fmt, S, E, Gr<E, Fmt::MaxExponent>>,
+    E: Cmp<Fmt::MaxExponent>,
+    Compare<E, Fmt::MaxExponent>: CheckRange<Fmt, M>,
+    M: EncodeRange<Fmt, S, E, Overflows<Fmt, E, M>>,
 {
-    type Output = <M as EncodeRange<Fmt, S, E, Gr<E, Fmt::MaxExponent>>>::Output;
+    type Output = <M as EncodeRange<Fmt, S, E, Overflows<Fmt, E, M>>>::Output;
+}
+
+pub trait CheckRange<Fmt: Format, M> {
+    type Output: Bit;
+}
+
+impl<Fmt: Format, M> CheckRange<Fmt, M> for Less {
+    type Output = B0;
+}
+
+impl<Fmt: Format, M> CheckRange<Fmt, M> for Greater {
+    type Output = B1;
+}
+
+type MaxFraction<Fmt> = <<Fmt as Format>::MaxFinite<B0> as Fields>::Fraction;
+type MaxSignificand<Fmt> = Sum<<Fmt as Format>::FractionUnit, MaxFraction<Fmt>>;
+
+// E4M3 reserves the highest fraction at the maximum exponent for NaN.
+// Check the rounded significand only at that exponent.
+impl<Fmt, M> CheckRange<Fmt, M> for Equal
+where
+    Fmt: Format,
+    Fmt::FractionUnit: Add<MaxFraction<Fmt>>,
+    M: IsGreater<MaxSignificand<Fmt>>,
+{
+    type Output = Gr<M, MaxSignificand<Fmt>>;
 }
 
 pub trait EncodeRange<Fmt: Format, S: Bit, E, Overflow> {
@@ -182,7 +212,7 @@ pub trait EncodeRange<Fmt: Format, S: Bit, E, Overflow> {
 }
 
 impl<Fmt: Format, S: Bit, E, M> EncodeRange<Fmt, S, E, B1> for M {
-    type Output = Fmt::Infinity<S>;
+    type Output = Fmt::Overflow<S>;
 }
 
 impl<Fmt, S, E, M> EncodeRange<Fmt, S, E, B0> for M

@@ -4,7 +4,7 @@
 
 #![allow(non_camel_case_types)]
 
-use typenum::{B0, B1, Negate, U0, U1, U2, U3, U4, U104, U126, U127, U128, U129, U254, U8388607};
+use typenum::{B0, B1, U0, U1, U2, U3, U4, U104, U126, U127, U128, U129};
 
 use crate::{
     float::Format,
@@ -14,9 +14,9 @@ use crate::{
 type PiFraction = hex_fraction!(U4; 9 0 f d b);
 
 /// Smallest finite number.
-pub type MIN = Negate<MAX>;
+pub type MIN = <E8M23Format as Format>::MaxFinite<B1>;
 /// Largest finite number.
-pub type MAX = E8M23<B0, U254, U8388607>;
+pub type MAX = <E8M23Format as Format>::MaxFinite<B0>;
 /// Smallest positive normal number.
 pub type MIN_POSITIVE = E8M23<B0, U1, U0>;
 /// Smallest positive subnormal number.
@@ -31,9 +31,9 @@ pub type NEG_ZERO = <E8M23Format as Format>::Zero<B1>;
 /// One.
 pub type ONE = E8M23<B0, U127, U0>;
 /// Positive infinity.
-pub type INFINITY = <E8M23Format as Format>::Infinity<B0>;
+pub type INFINITY = <E8M23Format as Format>::Overflow<B0>;
 /// Negative infinity.
-pub type NEG_INFINITY = <E8M23Format as Format>::Infinity<B1>;
+pub type NEG_INFINITY = <E8M23Format as Format>::Overflow<B1>;
 /// Canonical arithmetic NaN.
 pub type NAN = <E8M23Format as Format>::NaN;
 

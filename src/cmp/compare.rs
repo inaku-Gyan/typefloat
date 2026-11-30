@@ -30,7 +30,7 @@ impl<Fmt, S, E, F> ComparisonKey<Fmt> for (S, E, F)
 where
     Fmt: Format,
     E: Cmp<Fmt::MaxExponentField>,
-    (E, F): ClassifyExponent<Compare<E, Fmt::MaxExponentField>>,
+    (E, F): ClassifyExponent<Compare<E, Fmt::MaxExponentField>, Fmt::TopExponent>,
     ClassOf<Fmt, E, F>: KeyForClass<S, E, F>,
 {
     type Output = <ClassOf<Fmt, E, F> as KeyForClass<S, E, F>>::Output;

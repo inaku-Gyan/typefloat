@@ -1,10 +1,10 @@
 //! Type-level OFP8 E5M2 numbers.
 
-use typenum::{B0, Bit, N16, P13, P17, U0, U2, U3, U4, U31, Unsigned};
+use typenum::{B0, B1, Bit, N16, P13, P17, U0, U2, U3, U4, U30, U31, Unsigned};
 
 use crate::{
-    float::{Fields, Float, Format},
-    formats::convert::{narrow_f32, widen_e5_to_f32},
+    float::{Fields, Float, Format, IeeeTopExponent},
+    formats::convert::{narrow_f32, widen_to_f32},
 };
 
 /// Format parameters for OFP8 E5M2.
@@ -12,6 +12,7 @@ pub struct E5M2Format;
 
 impl Format for E5M2Format {
     type MaxExponentField = U31;
+    type TopExponent = IeeeTopExponent;
     type FractionUnit = U4;
     type Precision = U3;
     type ExponentOffset = P17;
@@ -19,7 +20,8 @@ impl Format for E5M2Format {
     type MaxExponent = P13;
 
     type Zero<S: Bit> = Float<Self, S, U0, U0>;
-    type Infinity<S: Bit> = Float<Self, S, U31, U0>;
+    type MaxFinite<S: Bit> = Float<Self, S, U30, U3>;
+    type Overflow<S: Bit> = Float<Self, S, U31, U0>;
     type NaN = Float<Self, B0, U31, U2>;
 }
 
@@ -60,7 +62,7 @@ pub trait E5M2Ty: Fields {
     const BITS: u8;
     /// The value widened to `f32`, preserving finite values exactly as well as
     /// the sign of zero, infinities, and NaN sign and payload bits.
-    const VALUE: f32 = widen_e5_to_f32(Self::BITS as u16, FRACTION_BITS);
+    const VALUE: f32 = widen_to_f32(Self::BITS as u16, EXPONENT_BITS, FRACTION_BITS, MAX_BITS);
 }
 
 impl<S, E, F> E5M2Ty for E5M2<S, E, F>
@@ -109,11 +111,24 @@ macro_rules! E5M2 {
     };
 }
 
+const EXPONENT_BITS: u32 = 5;
 const FRACTION_BITS: u32 = 2;
-const NAN_BITS: u8 = <<E5M2Format as Format>::NaN as E5M2Ty>::BITS;
+const MAX_BITS: u16 = <<E5M2Format as Format>::MaxFinite<B0> as E5M2Ty>::BITS as u16;
+const NAN_BITS: u16 = <<E5M2Format as Format>::NaN as E5M2Ty>::BITS as u16;
+const OVERFLOW_BITS: [u16; 2] = [
+    <<E5M2Format as Format>::Overflow<B0> as E5M2Ty>::BITS as u16,
+    <<E5M2Format as Format>::Overflow<B1> as E5M2Ty>::BITS as u16,
+];
 
 // `E5M2!(value)` expands to a call through `$crate::__private` in downstream
 // crates, so this function needs public visibility.
 pub const fn e5m2_bits_from_f32(value: f32) -> u8 {
-    narrow_f32(value, 5, FRACTION_BITS, NAN_BITS as u16) as u8
+    narrow_f32(
+        value,
+        EXPONENT_BITS,
+        FRACTION_BITS,
+        MAX_BITS,
+        NAN_BITS,
+        OVERFLOW_BITS,
+    ) as u8
 }

@@ -1,10 +1,10 @@
 //! Type-level IEEE 754 binary16 numbers.
 
-use typenum::{B0, Bit, N24, P5, P25, U0, U11, U31, U512, U1024, Unsigned};
+use typenum::{B0, B1, Bit, N24, P5, P25, U0, U11, U30, U31, U512, U1023, U1024, Unsigned};
 
 use crate::{
-    float::{Fields, Float, Format},
-    formats::convert::{narrow_f32, widen_e5_to_f32},
+    float::{Fields, Float, Format, IeeeTopExponent},
+    formats::convert::{narrow_f32, widen_to_f32},
 };
 
 /// Format parameters for IEEE 754 binary16.
@@ -12,6 +12,7 @@ pub struct E5M10Format;
 
 impl Format for E5M10Format {
     type MaxExponentField = U31;
+    type TopExponent = IeeeTopExponent;
     type FractionUnit = U1024;
     type Precision = U11;
     type ExponentOffset = P25;
@@ -19,7 +20,8 @@ impl Format for E5M10Format {
     type MaxExponent = P5;
 
     type Zero<S: Bit> = Float<Self, S, U0, U0>;
-    type Infinity<S: Bit> = Float<Self, S, U31, U0>;
+    type MaxFinite<S: Bit> = Float<Self, S, U30, U1023>;
+    type Overflow<S: Bit> = Float<Self, S, U31, U0>;
     type NaN = Float<Self, B0, U31, U512>;
 }
 
@@ -59,7 +61,7 @@ pub trait E5M10Ty: Fields {
     const BITS: u16;
     /// The value widened to `f32`, preserving finite values exactly as well as
     /// the sign of zero, infinities, and NaN sign and payload bits.
-    const VALUE: f32 = widen_e5_to_f32(Self::BITS, FRACTION_BITS);
+    const VALUE: f32 = widen_to_f32(Self::BITS, EXPONENT_BITS, FRACTION_BITS, MAX_BITS);
 }
 
 impl<S, E, F> E5M10Ty for E5M10<S, E, F>
@@ -109,10 +111,23 @@ macro_rules! E5M10 {
     };
 }
 
+const EXPONENT_BITS: u32 = 5;
 const FRACTION_BITS: u32 = 10;
+const MAX_BITS: u16 = <<E5M10Format as Format>::MaxFinite<B0> as E5M10Ty>::BITS;
 const NAN_BITS: u16 = <<E5M10Format as Format>::NaN as E5M10Ty>::BITS;
+const OVERFLOW_BITS: [u16; 2] = [
+    <<E5M10Format as Format>::Overflow<B0> as E5M10Ty>::BITS,
+    <<E5M10Format as Format>::Overflow<B1> as E5M10Ty>::BITS,
+];
 
 // Downstream expansion of `E5M10!(value)` calls this through `$crate::__private`.
 pub const fn e5m10_bits_from_f32(value: f32) -> u16 {
-    narrow_f32(value, 5, FRACTION_BITS, NAN_BITS)
+    narrow_f32(
+        value,
+        EXPONENT_BITS,
+        FRACTION_BITS,
+        MAX_BITS,
+        NAN_BITS,
+        OVERFLOW_BITS,
+    )
 }

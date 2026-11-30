@@ -1,9 +1,9 @@
 //! Type-level bfloat16 numbers.
 
-use typenum::{B0, Bit, N133, P120, P134, U0, U8, U64, U128, U255, Unsigned};
+use typenum::{B0, B1, Bit, N133, P120, P134, U0, U8, U64, U127, U128, U254, U255, Unsigned};
 
 use crate::{
-    float::{Fields, Float, Format},
+    float::{Fields, Float, Format, IeeeTopExponent},
     formats::convert::narrow_f32,
 };
 
@@ -12,6 +12,7 @@ pub struct E8M7Format;
 
 impl Format for E8M7Format {
     type MaxExponentField = U255;
+    type TopExponent = IeeeTopExponent;
     type FractionUnit = U128;
     type Precision = U8;
     type ExponentOffset = P134;
@@ -19,7 +20,8 @@ impl Format for E8M7Format {
     type MaxExponent = P120;
 
     type Zero<S: Bit> = Float<Self, S, U0, U0>;
-    type Infinity<S: Bit> = Float<Self, S, U255, U0>;
+    type MaxFinite<S: Bit> = Float<Self, S, U254, U127>;
+    type Overflow<S: Bit> = Float<Self, S, U255, U0>;
     type NaN = Float<Self, B0, U255, U64>;
 }
 
@@ -110,9 +112,14 @@ macro_rules! E8M7 {
 }
 
 const FRACTION_BITS: u32 = 7;
+const MAX_BITS: u16 = <<E8M7Format as Format>::MaxFinite<B0> as E8M7Ty>::BITS;
 const NAN_BITS: u16 = <<E8M7Format as Format>::NaN as E8M7Ty>::BITS;
+const OVERFLOW_BITS: [u16; 2] = [
+    <<E8M7Format as Format>::Overflow<B0> as E8M7Ty>::BITS,
+    <<E8M7Format as Format>::Overflow<B1> as E8M7Ty>::BITS,
+];
 
 // Downstream expansion of `E8M7!(value)` calls this through `$crate::__private`.
 pub const fn e8m7_bits_from_f32(value: f32) -> u16 {
-    narrow_f32(value, 8, FRACTION_BITS, NAN_BITS)
+    narrow_f32(value, 8, FRACTION_BITS, MAX_BITS, NAN_BITS, OVERFLOW_BITS)
 }

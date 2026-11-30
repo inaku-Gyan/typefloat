@@ -1,7 +1,7 @@
 use super::{Decode, Decoded, EncodeSpecial, Finite, Special, round::RoundPack};
 use crate::cast::CastTo;
 use crate::float::{Fields, Float, Format};
-use crate::formats::{E5M2Format, E5M10Format, E8M7Format, E8M23Format, E11M52Format};
+use crate::formats::{E4M3Format, E5M2Format, E5M10Format, E8M7Format, E8M23Format, E11M52Format};
 
 macro_rules! impl_casts {
     () => {};
@@ -31,6 +31,7 @@ macro_rules! impl_casts {
 }
 
 impl_casts!(
+    E4M3Format,
     E5M2Format,
     E5M10Format,
     E8M7Format,

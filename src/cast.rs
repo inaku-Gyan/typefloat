@@ -6,9 +6,10 @@
 //!
 //! A conversion to the source format preserves the original type and bit
 //! pattern. Across formats, finite values round once to the nearest value,
-//! with ties to even. Zeros and infinities retain the source sign, including
-//! when a finite value rounds to either. NaNs become the destination format's
-//! canonical NaN.
+//! with ties to even. Zeros and infinities retain the source sign when
+//! representable. NaNs become the destination format's canonical NaN.
+//! A conversion to [`E4M3Format`](crate::formats::E4M3Format) produces its
+//! canonical NaN for infinity and for overflow after rounding.
 //!
 //! ```
 //! use typefloat::cast::Cast;

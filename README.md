@@ -32,6 +32,7 @@ assert_eq!(Quarter::VALUE, 0.25_f32);
 | IEEE 754 binary16 | 16   | `E5M10`, `E5M10!`   | `E5M10Ty`   | `F16`, `F16!`, `F16Ty`    |
 | bfloat16          | 16   | `E8M7`, `E8M7!`     | `E8M7Ty`    | `BF16`, `BF16!`, `BF16Ty` |
 | OFP8 E5M2         | 8    | `E5M2`, `E5M2!`     | `E5M2Ty`    | —                         |
+| OFP8 E4M3         | 8    | `E4M3`, `E4M3!`     | `E4M3Ty`    | —                         |
 
 Import each format's type, macro, and value trait from `typefloat::formats`.
 The aliases are available at the crate root.
@@ -93,9 +94,10 @@ assert_type_eq!(Sum<Wide, F32!(0.5)>, F32!(2.0));
 ```
 
 Finite values round once to the destination format, to nearest with ties to
-even. Across formats, zeros and infinities keep their signs, and NaNs use the
-destination's canonical encoding. A conversion to the same format preserves
-the original type and bit pattern.
+even. Across formats, zeros and representable infinities keep their signs, and
+NaNs use the destination's canonical encoding. Infinities and overflow after
+rounding yield the canonical NaN in E4M3. A conversion to the same format
+preserves the original type and bit pattern.
 
 ## Arithmetic
 
@@ -104,9 +106,10 @@ addition, subtraction, multiplication, and division within a format.
 `Negate` and `AbsVal` change only the sign bit, preserving NaN payloads.
 These aliases are re-exported from `typenum`.
 
-Binary operations round to nearest, ties to even, and support subnormals,
-signed zeros, and infinities. Overflow produces signed infinity. Each format's
-value trait documents its canonical arithmetic NaN encoding.
+Binary operations round to nearest, ties to even, and support subnormals
+and signed zeros. Overflow produces signed infinity in formats that represent
+it. In E4M3, overflow and division by zero produce the canonical NaN
+`0x7f`. Each format documents its arithmetic NaN encoding.
 [Format modules](src/formats/)
 
 ## Comparison

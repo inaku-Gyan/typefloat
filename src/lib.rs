@@ -45,9 +45,9 @@
 //! endpoints, special values, and common mathematical constants in
 //! `formats::consts`.
 //!
-//! Binary arithmetic rounds to nearest, ties to even, and supports subnormals,
-//! signed zeros and infinities. Each format documents its fixed arithmetic NaN
-//! encoding.
+//! Binary arithmetic rounds to nearest, ties to even, and supports subnormals
+//! and signed zeros. Overflow produces signed infinity for formats that
+//! represent it and the canonical NaN for [`formats::E4M3`](type@formats::E4M3).
 
 #![no_std]
 
@@ -74,7 +74,8 @@ pub use typenum::{AbsVal, Diff, Negate, Prod, Quot, Sum};
 pub mod __private {
     pub use crate::float::AppendBit;
     pub use crate::formats::{
-        e5m2::e5m2_bits_from_f32, e5m10::e5m10_bits_from_f32, e8m7::e8m7_bits_from_f32,
+        e4m3::e4m3_bits_from_f32, e5m2::e5m2_bits_from_f32, e5m10::e5m10_bits_from_f32,
+        e8m7::e8m7_bits_from_f32,
     };
     pub use crate::macros::{ConstBit, ToBit};
 }

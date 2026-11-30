@@ -171,7 +171,7 @@ impl<Q: AppendBit<B1>, N: Sub<D>, D> AppendQuotientBit<Q, N, D> for Greater {
 }
 
 impl<Fmt: Format, S: Bit, L, R, E, M> Divide<Fmt, S> for (Finite<L, E, M>, Special<Zero, R>) {
-    type Output = Fmt::Infinity<S>;
+    type Output = Fmt::Overflow<S>;
 }
 
 impl<Fmt: Format, S: Bit, L, R, E, M> Divide<Fmt, S> for (Finite<L, E, M>, Special<Infinity, R>) {

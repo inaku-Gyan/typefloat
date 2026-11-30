@@ -1,14 +1,17 @@
 //! Type-level IEEE 754 binary32 numbers.
 
-use typenum::{B0, Bit, N149, P104, P150, U0, U24, U255, U4194304, U8388608, Unsigned};
+use typenum::{
+    B0, Bit, N149, P104, P150, U0, U24, U254, U255, U4194304, U8388607, U8388608, Unsigned,
+};
 
-use crate::float::{Fields, Float, Format};
+use crate::float::{Fields, Float, Format, IeeeTopExponent};
 
 /// Format parameters for IEEE 754 binary32.
 pub struct E8M23Format;
 
 impl Format for E8M23Format {
     type MaxExponentField = U255;
+    type TopExponent = IeeeTopExponent;
     type FractionUnit = U8388608;
     type Precision = U24;
     type ExponentOffset = P150;
@@ -16,7 +19,8 @@ impl Format for E8M23Format {
     type MaxExponent = P104;
 
     type Zero<S: Bit> = Float<Self, S, U0, U0>;
-    type Infinity<S: Bit> = Float<Self, S, U255, U0>;
+    type MaxFinite<S: Bit> = Float<Self, S, U254, U8388607>;
+    type Overflow<S: Bit> = Float<Self, S, U255, U0>;
     type NaN = Float<Self, B0, U255, U4194304>;
 }
 

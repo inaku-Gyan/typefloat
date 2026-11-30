@@ -4,7 +4,7 @@
 
 #![allow(non_camel_case_types)]
 
-use typenum::{B0, B1, Negate, U0, U1, U5, U14, U15, U16, U17, U30, U368, U396, U424, U584, U1023};
+use typenum::{B0, B1, U0, U1, U5, U14, U15, U16, U17, U368, U396, U424, U584};
 
 use crate::{
     float::Format,
@@ -12,9 +12,9 @@ use crate::{
 };
 
 /// Smallest finite number.
-pub type MIN = Negate<MAX>;
+pub type MIN = <E5M10Format as Format>::MaxFinite<B1>;
 /// Largest finite number.
-pub type MAX = E5M10<B0, U30, U1023>;
+pub type MAX = <E5M10Format as Format>::MaxFinite<B0>;
 /// Smallest positive normal number.
 pub type MIN_POSITIVE = E5M10<B0, U1, U0>;
 /// Smallest positive subnormal number.
@@ -29,9 +29,9 @@ pub type NEG_ZERO = <E5M10Format as Format>::Zero<B1>;
 /// One.
 pub type ONE = E5M10<B0, U15, U0>;
 /// Positive infinity.
-pub type INFINITY = <E5M10Format as Format>::Infinity<B0>;
+pub type INFINITY = <E5M10Format as Format>::Overflow<B0>;
 /// Negative infinity.
-pub type NEG_INFINITY = <E5M10Format as Format>::Infinity<B1>;
+pub type NEG_INFINITY = <E5M10Format as Format>::Overflow<B1>;
 /// Canonical arithmetic NaN.
 pub type NAN = <E5M10Format as Format>::NaN;
 

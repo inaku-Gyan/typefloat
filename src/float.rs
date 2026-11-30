@@ -1,7 +1,7 @@
 use core::marker::PhantomData;
 use typenum::{
-    B0, B1, Bit, Compare, Equal, Integer, IsLess, IsLessOrEqual, Less, NonZero, U0, U1, UInt,
-    Unsigned,
+    B0, B1, Bit, Compare, Eq, Equal, Integer, IsEqual, IsLess, IsLessOrEqual, Less, NonZero, U0,
+    U1, UInt, Unsigned,
 };
 
 pub struct Float<Fmt, S, E, F>(PhantomData<(Fmt, S, E, F)>)
@@ -40,6 +40,7 @@ where
 
 pub trait Format {
     type MaxExponentField: Unsigned;
+    type TopExponent;
     type FractionUnit: Unsigned;
     type Precision: Unsigned + NonZero;
     // The exponent scales an integer significand, including the implicit bit.
@@ -48,7 +49,10 @@ pub trait Format {
     type MaxExponent: Integer;
 
     type Zero<S: Bit>: Fields + Default;
-    type Infinity<S: Bit>: Fields + Default;
+    type MaxFinite<S: Bit>: Fields + Default;
+    // Non-saturating result for overflow, an infinite source, or a nonzero
+    // finite value divided by zero.
+    type Overflow<S: Bit>: Fields + Default;
     type NaN: Fields + Default;
 }
 
@@ -82,31 +86,64 @@ pub struct Normal;
 pub struct Infinity;
 pub struct NaN;
 
-pub type ClassOf<Fmt, E, F> =
-    <(E, F) as ClassifyExponent<Compare<E, <Fmt as Format>::MaxExponentField>>>::Output;
+pub type ClassOf<Fmt, E, F> = <(E, F) as ClassifyExponent<
+    Compare<E, <Fmt as Format>::MaxExponentField>,
+    <Fmt as Format>::TopExponent,
+>>::Output;
 
 // Match raw fields so classification also works during operand inference.
-pub trait ClassifyExponent<Order> {
+pub trait ClassifyExponent<Order, Top> {
     type Output;
 }
 
-impl ClassifyExponent<Less> for (U0, U0) {
+impl<Top> ClassifyExponent<Less, Top> for (U0, U0) {
     type Output = Zero;
 }
 
-impl<U, B> ClassifyExponent<Less> for (U0, UInt<U, B>) {
+impl<Top, U, B> ClassifyExponent<Less, Top> for (U0, UInt<U, B>) {
     type Output = Subnormal;
 }
 
-impl<U, B, F> ClassifyExponent<Less> for (UInt<U, B>, F) {
+impl<Top, U, B, F> ClassifyExponent<Less, Top> for (UInt<U, B>, F) {
     type Output = Normal;
 }
 
-impl<E> ClassifyExponent<Equal> for (E, U0) {
+impl<Top: ClassifyTop<F>, E, F> ClassifyExponent<Equal, Top> for (E, F) {
+    type Output = Top::Output;
+}
+
+pub struct IeeeTopExponent;
+pub struct NaNAt<Fraction>(PhantomData<Fraction>);
+
+pub trait ClassifyTop<Fraction> {
+    type Output;
+}
+
+impl ClassifyTop<U0> for IeeeTopExponent {
     type Output = Infinity;
 }
 
-impl<E, U, B> ClassifyExponent<Equal> for (E, UInt<U, B>) {
+impl<U, B> ClassifyTop<UInt<U, B>> for IeeeTopExponent {
+    type Output = NaN;
+}
+
+impl<F, Reserved> ClassifyTop<F> for NaNAt<Reserved>
+where
+    F: IsEqual<Reserved>,
+    Eq<F, Reserved>: NormalOrNaN,
+{
+    type Output = <Eq<F, Reserved> as NormalOrNaN>::Output;
+}
+
+pub trait NormalOrNaN {
+    type Output;
+}
+
+impl NormalOrNaN for B0 {
+    type Output = Normal;
+}
+
+impl NormalOrNaN for B1 {
     type Output = NaN;
 }
 

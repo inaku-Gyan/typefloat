@@ -27,7 +27,7 @@ impl<Fmt: Format, S: Bit> EncodeSpecial<Fmt, S> for Zero {
 }
 
 impl<Fmt: Format, S: Bit> EncodeSpecial<Fmt, S> for Infinity {
-    type Output = Fmt::Infinity<S>;
+    type Output = Fmt::Overflow<S>;
 }
 
 impl<Fmt: Format, S: Bit> EncodeSpecial<Fmt, S> for NaN {
@@ -45,7 +45,7 @@ where
     Fmt: Format,
     Self: Fields,
     E: Cmp<Fmt::MaxExponentField>,
-    (E, F): ClassifyExponent<Compare<E, Fmt::MaxExponentField>>
+    (E, F): ClassifyExponent<Compare<E, Fmt::MaxExponentField>, Fmt::TopExponent>
         + DecodeFields<Fmt, Self, ClassOf<Fmt, E, F>>,
 {
     type Output = <(E, F) as DecodeFields<Fmt, Self, ClassOf<Fmt, E, F>>>::Output;

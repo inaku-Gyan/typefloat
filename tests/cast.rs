@@ -1,5 +1,5 @@
 use typefloat::cast::{Cast, CastTo};
-use typefloat::formats::{E5M2, E5M2Format};
+use typefloat::formats::{E4M3, E4M3Format, E5M2, E5M2Format};
 use typefloat::typenum::assert_type_eq;
 use typefloat::{BF16, BF16Format, F16, F16Format, F32, F32Format, F64, F64Format};
 
@@ -7,6 +7,7 @@ use typefloat::{BF16, BF16Format, F16, F16Format, F32, F32Format, F64, F64Format
 fn every_format_pair_can_cast_an_exact_value() {
     macro_rules! check_all_targets {
         ($source:ty) => {
+            assert_type_eq!(Cast<$source, E4M3Format>, E4M3!(1.5));
             assert_type_eq!(Cast<$source, E5M2Format>, E5M2!(1.5));
             assert_type_eq!(Cast<$source, F16Format>, F16!(1.5));
             assert_type_eq!(Cast<$source, BF16Format>, BF16!(1.5));
@@ -15,6 +16,7 @@ fn every_format_pair_can_cast_an_exact_value() {
         };
     }
 
+    check_all_targets!(E4M3!(1.5));
     check_all_targets!(E5M2!(1.5));
     check_all_targets!(F16!(1.5));
     check_all_targets!(BF16!(1.5));
@@ -49,6 +51,23 @@ fn canonicalizes_nans_only_across_formats() {
     assert_type_eq!(Cast<PayloadNaN, F32Format>, PayloadNaN);
     assert_type_eq!(Cast<PayloadNaN, F16Format>, F16!(bits 0x7e00));
     assert_type_eq!(Cast<PayloadNaN, F64Format>, F64!(bits 0x7ff8_0000_0000_0000));
+    assert_type_eq!(Cast<PayloadNaN, E4M3Format>, E4M3!(bits 0x7f));
+    assert_type_eq!(Cast<E4M3!(bits 0xff), E4M3Format>, E4M3!(bits 0xff));
+    assert_type_eq!(Cast<E4M3!(bits 0xff), E5M2Format>, E5M2!(bits 0x7e));
+}
+
+#[test]
+fn casts_at_e4m3_finite_limit() {
+    type Max = E4M3!(bits 0x7e);
+    type Nan = E4M3!(bits 0x7f);
+    type AboveMidpoint = F64!(f64::from_bits(464.0_f64.to_bits() + 1));
+
+    assert_type_eq!(Cast<F32!(464.0), E4M3Format>, Max);
+    assert_type_eq!(Cast<AboveMidpoint, E4M3Format>, Nan);
+    assert_type_eq!(Cast<F64!(-f64::MAX), E4M3Format>, Nan);
+    assert_type_eq!(Cast<E5M2!(f32::NEG_INFINITY), E4M3Format>, Nan);
+    assert_type_eq!(Cast<E5M2!(-0.0), E4M3Format>, E4M3!(-0.0));
+    assert_type_eq!(Cast<Max, F32Format>, F32!(448.0));
 }
 
 #[test]

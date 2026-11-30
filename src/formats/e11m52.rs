@@ -2,16 +2,17 @@
 
 use typenum::{
     B0, Bit, NInt, P971, PInt, Sum, U0, U51, U52, U53, U1023, U2047, U2251799813685248,
-    U4503599627370496, Unsigned,
+    U4503599627370495, U4503599627370496, UInt, Unsigned,
 };
 
-use crate::float::{Fields, Float, Format};
+use crate::float::{Fields, Float, Format, IeeeTopExponent};
 
 /// Format parameters for IEEE 754 binary64.
 pub struct E11M52Format;
 
 impl Format for E11M52Format {
     type MaxExponentField = U2047;
+    type TopExponent = IeeeTopExponent;
     type FractionUnit = U4503599627370496;
     type Precision = U53;
     type ExponentOffset = PInt<Sum<U1023, U52>>;
@@ -19,7 +20,8 @@ impl Format for E11M52Format {
     type MaxExponent = P971;
 
     type Zero<S: Bit> = Float<Self, S, U0, U0>;
-    type Infinity<S: Bit> = Float<Self, S, U2047, U0>;
+    type MaxFinite<S: Bit> = Float<Self, S, UInt<U1023, B0>, U4503599627370495>;
+    type Overflow<S: Bit> = Float<Self, S, U2047, U0>;
     type NaN = Float<Self, B0, U2047, U2251799813685248>;
 }
 

@@ -4,7 +4,7 @@
 
 #![allow(non_camel_case_types)]
 
-use typenum::{B0, B1, Negate, U0, U1, U46, U49, U53, U73, U120, U126, U127, U128, U129, U254};
+use typenum::{B0, B1, U0, U1, U46, U49, U53, U73, U120, U126, U127, U128, U129};
 
 use crate::{
     float::Format,
@@ -12,9 +12,9 @@ use crate::{
 };
 
 /// Smallest finite number.
-pub type MIN = Negate<MAX>;
+pub type MIN = <E8M7Format as Format>::MaxFinite<B1>;
 /// Largest finite number.
-pub type MAX = E8M7<B0, U254, U127>;
+pub type MAX = <E8M7Format as Format>::MaxFinite<B0>;
 /// Smallest positive normal number.
 pub type MIN_POSITIVE = E8M7<B0, U1, U0>;
 /// Smallest positive subnormal number.
@@ -29,9 +29,9 @@ pub type NEG_ZERO = <E8M7Format as Format>::Zero<B1>;
 /// One.
 pub type ONE = E8M7<B0, U127, U0>;
 /// Positive infinity.
-pub type INFINITY = <E8M7Format as Format>::Infinity<B0>;
+pub type INFINITY = <E8M7Format as Format>::Overflow<B0>;
 /// Negative infinity.
-pub type NEG_INFINITY = <E8M7Format as Format>::Infinity<B1>;
+pub type NEG_INFINITY = <E8M7Format as Format>::Overflow<B1>;
 /// Canonical arithmetic NaN.
 pub type NAN = <E8M7Format as Format>::NaN;
 
