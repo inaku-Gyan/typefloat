@@ -5,6 +5,26 @@ mod common;
 const INPUT_NAN_BITS: u8 = 0xfd;
 const ARITHMETIC_NAN_BITS: u8 = 0x7e;
 
+common::check_constants!(e5m2, E5M2Ty;
+    MIN = 0xfb,
+    MAX = 0x7b,
+    MIN_POSITIVE = 0x04,
+    MIN_POSITIVE_SUBNORMAL = 0x01,
+    EPSILON = 0x34,
+    ZERO = 0x00,
+    NEG_ZERO = 0x80,
+    ONE = 0x3c,
+    INFINITY = 0x7c,
+    NEG_INFINITY = 0xfc,
+    NAN = ARITHMETIC_NAN_BITS,
+    PI = 0x42,
+    TAU = 0x46,
+    E = 0x41,
+    FRAC_PI_2 = 0x3e,
+    SQRT_2 = 0x3e,
+    LN_2 = 0x3a,
+);
+
 mod encoding {
     use super::{ARITHMETIC_NAN_BITS, E5M2, E5M2Ty, INPUT_NAN_BITS, common};
     use typefloat::typenum::{B0, U0, U14, assert_type_eq};

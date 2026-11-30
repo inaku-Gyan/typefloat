@@ -5,6 +5,26 @@ mod common;
 const INPUT_NAN_BITS: u64 = 0xfff0_1234_5678_9abc;
 const ARITHMETIC_NAN_BITS: u64 = 0x7ff8_0000_0000_0000;
 
+common::check_constants!(e11m52, E11M52Ty;
+    MIN = f64::MIN.to_bits(),
+    MAX = f64::MAX.to_bits(),
+    MIN_POSITIVE = f64::MIN_POSITIVE.to_bits(),
+    MIN_POSITIVE_SUBNORMAL = 1,
+    EPSILON = f64::EPSILON.to_bits(),
+    ZERO = 0.0_f64.to_bits(),
+    NEG_ZERO = (-0.0_f64).to_bits(),
+    ONE = 1.0_f64.to_bits(),
+    INFINITY = f64::INFINITY.to_bits(),
+    NEG_INFINITY = f64::NEG_INFINITY.to_bits(),
+    NAN = ARITHMETIC_NAN_BITS,
+    PI = core::f64::consts::PI.to_bits(),
+    TAU = core::f64::consts::TAU.to_bits(),
+    E = core::f64::consts::E.to_bits(),
+    FRAC_PI_2 = core::f64::consts::FRAC_PI_2.to_bits(),
+    SQRT_2 = core::f64::consts::SQRT_2.to_bits(),
+    LN_2 = core::f64::consts::LN_2.to_bits(),
+);
+
 mod encoding {
     use super::{E11M52, E11M52Ty, INPUT_NAN_BITS, common};
     use typefloat::typenum::{B0, U0, U1022, assert_type_eq};

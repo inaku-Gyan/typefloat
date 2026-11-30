@@ -5,6 +5,26 @@ mod common;
 const INPUT_NAN_BITS: u32 = 0xff85_4321;
 const ARITHMETIC_NAN_BITS: u32 = 0x7fc0_0000;
 
+common::check_constants!(e8m23, E8M23Ty;
+    MIN = f32::MIN.to_bits(),
+    MAX = f32::MAX.to_bits(),
+    MIN_POSITIVE = f32::MIN_POSITIVE.to_bits(),
+    MIN_POSITIVE_SUBNORMAL = 1,
+    EPSILON = f32::EPSILON.to_bits(),
+    ZERO = 0.0_f32.to_bits(),
+    NEG_ZERO = (-0.0_f32).to_bits(),
+    ONE = 1.0_f32.to_bits(),
+    INFINITY = f32::INFINITY.to_bits(),
+    NEG_INFINITY = f32::NEG_INFINITY.to_bits(),
+    NAN = ARITHMETIC_NAN_BITS,
+    PI = core::f32::consts::PI.to_bits(),
+    TAU = core::f32::consts::TAU.to_bits(),
+    E = core::f32::consts::E.to_bits(),
+    FRAC_PI_2 = core::f32::consts::FRAC_PI_2.to_bits(),
+    SQRT_2 = core::f32::consts::SQRT_2.to_bits(),
+    LN_2 = core::f32::consts::LN_2.to_bits(),
+);
+
 mod encoding {
     use super::{E8M23, E8M23Ty, INPUT_NAN_BITS, common};
     use typefloat::typenum::{B0, B1, U0, U126, U254, U8388607, assert_type_eq};

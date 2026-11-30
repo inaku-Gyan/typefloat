@@ -1,5 +1,6 @@
 //! Supported floating-point formats.
 
+pub mod consts;
 mod convert;
 
 pub(crate) mod e11m52;

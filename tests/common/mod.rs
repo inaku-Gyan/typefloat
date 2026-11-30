@@ -25,6 +25,27 @@ macro_rules! check_encoding {
     };
 }
 
+macro_rules! check_constants {
+    ($module:ident, $float_ty:ident; $($name:ident = $bits:expr),+ $(,)?) => {
+        #[test]
+        fn named_constants_have_expected_encodings() {
+            use typefloat::formats::$float_ty;
+            use typefloat::formats::consts::$module as consts;
+
+            $(assert_eq!(consts::$name::BITS, $bits, stringify!($name));)+
+        }
+
+        #[test]
+        fn named_constants_reduce_in_arithmetic() {
+            use typefloat::formats::consts::$module::{NAN, PI, TAU, ZERO};
+            use typefloat::typenum::{Quot, Sum, assert_type_eq};
+
+            assert_type_eq!(Sum<PI, PI>, TAU);
+            assert_type_eq!(Quot<ZERO, ZERO>, NAN);
+        }
+    };
+}
+
 macro_rules! check_addition {
     ($float:ident, $float_ty:ident, $primitive:ident; $nan_bits:expr, $arithmetic_nan_bits:expr) => {
         #[test]
@@ -286,6 +307,6 @@ macro_rules! check_division {
 }
 
 pub(crate) use {
-    check_addition, check_division, check_encoding, check_multiplication, check_sign,
-    check_subtraction,
+    check_addition, check_constants, check_division, check_encoding, check_multiplication,
+    check_sign, check_subtraction,
 };

@@ -32,6 +32,24 @@ The aliases are available at the crate root.
 Each value trait exposes `BITS` as the raw unsigned encoding and `VALUE` as a
 primitive float (`f64` for binary64 and `f32` for the other formats).
 
+## Named constants
+
+`typefloat::formats::consts` provides constants as types, grouped by format.
+`MIN` and `MAX` give the finite endpoints. `MIN_POSITIVE` is the smallest
+positive normal value, and `MIN_POSITIVE_SUBNORMAL` is the smallest positive
+value. `NAN` is the format's canonical arithmetic NaN. Mathematical constants
+use rounding to nearest, ties to even.
+
+```rust
+use typefloat::F32Ty;
+use typefloat::formats::consts::e8m23::{PI, TAU};
+use typefloat::typenum::{Sum, assert_type_eq};
+
+type FullTurn = Sum<PI, PI>;
+assert_type_eq!(FullTurn, TAU);
+assert_eq!(FullTurn::VALUE, core::f32::consts::TAU);
+```
+
 ## Constructing types
 
 Constructor macros take concrete constant expressions. `F64!` and `F32!`
