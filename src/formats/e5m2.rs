@@ -6,7 +6,10 @@ pub use crate::{E5M2, E5M2Ty};
 pub(crate) mod encoding {
     use typenum::{B0, Bit, N16, P13, P17, U0, U2, U3, U4, U31, Unsigned};
 
-    use crate::float::{Fields, Float, Format};
+    use crate::{
+        float::{Fields, Float, Format},
+        formats::convert::{narrow_f32, widen_e5_to_f32},
+    };
 
     /// Format parameters for OFP8 E5M2.
     pub struct E5M2Format;
@@ -58,7 +61,7 @@ pub(crate) mod encoding {
         const BITS: u8;
         /// The value widened to `f32`, preserving finite values exactly as well as
         /// the sign of zero, infinities, and NaN sign and payload bits.
-        const VALUE: f32 = f32_from_e5m2_bits(Self::BITS);
+        const VALUE: f32 = widen_e5_to_f32(Self::BITS as u16, FRACTION_BITS);
     }
 
     impl<S, E, F> E5M2Ty for E5M2<S, E, F>
@@ -107,77 +110,11 @@ pub(crate) mod encoding {
 }
 
     const FRACTION_BITS: u32 = 2;
-    const FRACTION_MASK: u8 = (1 << FRACTION_BITS) - 1;
-    const MAX_EXPONENT_FIELD: u8 = 0x1f;
-    const EXPONENT_BIAS: i32 = 15;
-    const MIN_NORMAL_EXPONENT: i32 = 1 - EXPONENT_BIAS;
-    const MAX_NORMAL_EXPONENT: i32 = MAX_EXPONENT_FIELD as i32 - 1 - EXPONENT_BIAS;
-    const INFINITY_BITS: u8 = MAX_EXPONENT_FIELD << FRACTION_BITS;
     const NAN_BITS: u8 = <<E5M2Format as Format>::NaN as E5M2Ty>::BITS;
-
-    const F32_FRACTION_BITS: u32 = 23;
-    const F32_EXPONENT_BIAS: i32 = 127;
-
-    const fn f32_from_e5m2_bits(bits: u8) -> f32 {
-        let sign = ((bits >> 7) as u32) << 31;
-        let exponent = (bits >> FRACTION_BITS) & MAX_EXPONENT_FIELD;
-        let fraction = (bits & FRACTION_MASK) as u32;
-        let wide_fraction = fraction << (F32_FRACTION_BITS - FRACTION_BITS);
-
-        let magnitude = match exponent {
-            // E5M2 subnormals are integer multiples of 2^-16.
-            0 => (fraction as f32 / 65_536.0).to_bits(),
-            MAX_EXPONENT_FIELD => f32::INFINITY.to_bits() | wide_fraction,
-            _ => {
-                let wide_exponent = exponent as i32 - EXPONENT_BIAS + F32_EXPONENT_BIAS;
-                ((wide_exponent as u32) << F32_FRACTION_BITS) | wide_fraction
-            }
-        };
-        f32::from_bits(sign | magnitude)
-    }
 
     // `E5M2!(value)` expands to a call through `$crate::__private` in downstream
     // crates, so this function needs public visibility.
     pub const fn e5m2_bits_from_f32(value: f32) -> u8 {
-        let bits = value.to_bits();
-        let sign = ((bits >> 31) as u8) << 7;
-        let exponent_field = (bits >> F32_FRACTION_BITS) & 0xff;
-        let fraction = bits & ((1 << F32_FRACTION_BITS) - 1);
-
-        if exponent_field == 0xff {
-            return if fraction == 0 {
-                sign | INFINITY_BITS
-            } else {
-                NAN_BITS
-            };
-        }
-
-        let exponent = exponent_field as i32 - F32_EXPONENT_BIAS;
-        // Values below half the smallest E5M2 subnormal round to signed zero.
-        if exponent < MIN_NORMAL_EXPONENT - FRACTION_BITS as i32 - 1 {
-            return sign;
-        }
-        if exponent > MAX_NORMAL_EXPONENT {
-            return sign | INFINITY_BITS;
-        }
-
-        let precision_shift = F32_FRACTION_BITS - FRACTION_BITS;
-        let (shift, exponent_bits) = if exponent < MIN_NORMAL_EXPONENT {
-            (precision_shift + (MIN_NORMAL_EXPONENT - exponent) as u32, 0)
-        } else {
-            let exponent_before_hidden_bit = (exponent + EXPONENT_BIAS - 1) as u8;
-            (precision_shift, exponent_before_hidden_bit << FRACTION_BITS)
-        };
-
-        let significand = (1 << F32_FRACTION_BITS) | fraction;
-        let retained = significand >> shift;
-        let discarded = significand & ((1 << shift) - 1);
-        let midpoint = 1 << (shift - 1);
-        let increment = discarded > midpoint || (discarded == midpoint && retained & 1 != 0);
-        let rounded = retained + increment as u32;
-
-        // The rounded significand includes the hidden bit and carries into the
-        // exponent when it reaches the next binade (or the infinity encoding).
-        sign | (exponent_bits + rounded as u8)
+        narrow_f32(value, 5, FRACTION_BITS, NAN_BITS as u16) as u8
     }
 }

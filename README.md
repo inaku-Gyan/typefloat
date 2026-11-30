@@ -28,26 +28,31 @@ For a sibling checkout, add `typefloat = { path = "../typefloat" }` under
 | Format | Module | Type | Constructor | Trait | `BITS` |
 | --- | --- | --- | --- | --- | --- |
 | IEEE 754 binary32 | `formats::e8m23` | `E8M23` | `E8M23!` | `E8M23Ty` | `u32` |
+| IEEE 754 binary16 | `formats::e5m10` | `E5M10` | `E5M10!` | `E5M10Ty` | `u16` |
+| bfloat16 | `formats::e8m7` | `E8M7` | `E8M7!` | `E8M7Ty` | `u16` |
 | OFP8 E5M2 | `formats::e5m2` | `E5M2` | `E5M2!` | `E5M2Ty` | `u8` |
 
 The types, constructors, and traits are also available at the crate root.
-Binary32 also has the aliases `F32`, `F32!`, and `F32Ty`. Both format traits
-expose `BITS` for the raw encoding and `VALUE` as an `f32`.
+Binary32 has the aliases `F32`, `F32!`, and `F32Ty`. Binary16 and bfloat16
+have corresponding `F16` and `BF16` aliases. The format traits expose `BITS`
+for the raw encoding and `VALUE` as an `f32`.
 
 The constructor macros accept concrete constant `f32` expressions. `E8M23!`
-uses their bit pattern directly, and `E5M2!` rounds to the 8-bit format. The
-`bits` form preserves the supplied encoding, including signed zeros and NaN
-payloads.
+uses their bit pattern directly. `E5M2!`, `F16!`, and `BF16!` round to the
+destination format. The `bits` form preserves the supplied encoding, including
+signed zeros and NaN payloads.
 
 Same-format addition, subtraction, multiplication, and division use `core::ops`
 traits and the re-exported `typenum` aliases `Sum`, `Diff`, `Prod`, and `Quot`.
 Use `Negate` and `AbsVal` for negation and absolute value. These sign operations
 preserve the exponent and fraction bits, including NaN payloads.
 
-Binary arithmetic and E5M2 conversion round to nearest, ties to even.
+Binary arithmetic and conversion to narrower formats round to nearest, ties to even.
 Arithmetic supports subnormals, signed zeros, and infinities. Overflow
-produces signed infinity. Arithmetic NaNs use `0x7fc0_0000` for binary32
-and `0x7e` for E5M2, including for `0 / 0` and `∞ / ∞`.
+produces signed infinity. Arithmetic NaNs, including for `0 / 0` and `∞ / ∞`,
+use `0x7fc0_0000` for binary32, `0x7e00` for binary16, `0x7fc0` for bfloat16,
+and `0x7e` for E5M2. Conversion of an `f32` NaN to a narrower format uses
+the corresponding fixed encoding.
 
 ## Development
 
