@@ -22,10 +22,11 @@
 #![no_std]
 
 mod arithmetic;
+mod f32;
 mod float;
 mod macros;
 
-pub use float::{F32, F32Ty};
+pub use f32::{F32, F32Ty};
 pub use typenum;
 
 #[doc(hidden)]

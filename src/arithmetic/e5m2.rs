@@ -22,9 +22,9 @@ type F8<S, E, F> = Float<E5M2, S, E, F>;
 macro_rules! e5m2 {
     ($bits:expr) => {
         F8<
-            crate::F32!(@bit $bits; 7),
-            crate::F32!(@fold $bits; U0; 6, 5, 4, 3, 2),
-            crate::F32!(@fold $bits; U0; 1, 0),
+            crate::__float_bits!(bit $bits; 7),
+            crate::__float_bits!(uint $bits; 6, 5, 4, 3, 2),
+            crate::__float_bits!(uint $bits; 1, 0),
         >
     };
 }
