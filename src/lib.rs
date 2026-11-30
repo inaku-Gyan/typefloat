@@ -5,10 +5,10 @@
 //! from a constant expression or raw bits. Addition, subtraction,
 //! multiplication, and division use the standard operator traits
 //! [`core::ops::Add`], [`core::ops::Sub`], [`core::ops::Mul`], and
-//! [`core::ops::Div`].
+//! [`core::ops::Div`]. Use [`Sum`], [`Diff`], [`Prod`], and [`Quot`] for the
+//! resulting types.
 //! Negation and absolute value change the sign bit and preserve the exponent
-//! and fraction, including NaN payloads. See [`typenum::Negate`] and
-//! [`typenum::AbsVal`].
+//! and fraction, including NaN payloads. See [`Negate`] and [`AbsVal`].
 //! Use [`cmp::PartialCompare`] for type-level comparison within a format.
 //!
 //! [`formats`] provides a type, constructor macro, and value trait for each
@@ -23,8 +23,8 @@
 //!
 //! ```
 //! use typefloat::formats::{E5M2, E5M2Ty, E8M23};
-//! use typefloat::typenum::{Prod, Quot, Sum, assert_type_eq};
-//! use typefloat::{F32, F32Ty};
+//! use typefloat::typenum::assert_type_eq;
+//! use typefloat::{F32, F32Ty, Prod, Quot, Sum};
 //!
 //! type F32Half = F32!(1.0 / 2.0);
 //! assert_type_eq!(F32Half, E8M23!(0.5));
@@ -61,6 +61,8 @@ pub use formats::{
     E11M52 as F64, E11M52Ty as F64Ty,
 };
 pub use typenum;
+#[doc(inline)]
+pub use typenum::{AbsVal, Diff, Negate, Prod, Quot, Sum};
 
 #[doc(hidden)]
 pub mod __private {

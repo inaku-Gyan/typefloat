@@ -3,16 +3,15 @@
 //! Negative and positive zero compare as equal. Negative and positive infinity
 //! bound the finite values. Any comparison involving NaN is [`Unordered`].
 //!
-//! The [`typenum`] aliases [`Le`](typenum::Le), [`LeEq`](typenum::LeEq),
-//! [`Gr`](typenum::Gr), [`GrEq`](typenum::GrEq), [`Eq`](typenum::Eq), and
-//! [`NotEq`](typenum::NotEq) evaluate the corresponding relations as
-//! [`B0`](typenum::B0) or [`B1`](typenum::B1). For an unordered pair,
-//! `NotEq` is `B1` and the other relations are `B0`.
+//! The re-exported [`typenum`] aliases [`Le`], [`LeEq`], [`Gr`], [`GrEq`],
+//! [`Eq`](type@Eq), and [`NotEq`] evaluate the corresponding relations as
+//! [`B0`](typenum::B0) or [`B1`](typenum::B1). For an unordered pair, `NotEq`
+//! is `B1` and the other relations are `B0`.
 //!
 //! ```
 //! use typefloat::F32;
-//! use typefloat::cmp::{PartialCompare, Unordered};
-//! use typefloat::typenum::{B1, Eq, Less, assert_type_eq};
+//! use typefloat::cmp::{Eq, Less, PartialCompare, Unordered};
+//! use typefloat::typenum::{B1, assert_type_eq};
 //!
 //! assert_type_eq!(PartialCompare<F32!(1.0), F32!(2.0)>, Less);
 //! assert_type_eq!(PartialCompare<F32!(f32::NAN), F32!(1.0)>, Unordered);
@@ -28,14 +27,16 @@
 
 mod compare;
 
+#[doc(inline)]
+pub use typenum::{Eq, Equal, Gr, GrEq, Greater, Le, LeEq, Less, NotEq};
+
 /// The result of a numerical comparison involving a NaN.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Unordered;
 
 /// Compares two types of the same floating-point format.
 pub trait PartialCmp<Rhs = Self> {
-    /// One of [`typenum::Less`], [`typenum::Equal`], [`typenum::Greater`],
-    /// or [`Unordered`].
+    /// One of [`Less`], [`Equal`], [`Greater`], or [`Unordered`].
     type Output;
 }
 

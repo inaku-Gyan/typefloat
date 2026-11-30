@@ -13,8 +13,8 @@ generic arguments. The crate works on stable Rust and supports `no_std`.
 ## Example
 
 ```rust
-use typefloat::typenum::{Prod, assert_type_eq};
-use typefloat::{F32, F32Ty};
+use typefloat::typenum::assert_type_eq;
+use typefloat::{F32, F32Ty, Prod};
 
 type Half = F32!(0.5);
 type Quarter = Prod<Half, Half>;
@@ -50,9 +50,9 @@ value. `NAN` is the format's canonical arithmetic NaN. Mathematical constants
 use rounding to nearest, ties to even.
 
 ```rust
-use typefloat::F32Ty;
 use typefloat::formats::consts::e8m23::{PI, TAU};
-use typefloat::typenum::{Sum, assert_type_eq};
+use typefloat::typenum::assert_type_eq;
+use typefloat::{F32Ty, Sum};
 
 type FullTurn = Sum<PI, PI>;
 assert_type_eq!(FullTurn, TAU);
@@ -77,10 +77,10 @@ assert_type_eq!(E5M2!(1.125), E5M2!(bits 0x3c));
 
 ## Arithmetic
 
-For operands of the same format, use the re-exported `typenum` aliases `Sum`,
-`Diff`, `Prod`, and `Quot` for addition, subtraction, multiplication, and division
-through the corresponding `core::ops` traits. `Negate` and `AbsVal` change only
-the sign bit, preserving NaN payloads.
+Import `Sum`, `Diff`, `Prod`, and `Quot` directly from `typefloat` for
+addition, subtraction, multiplication, and division within a format.
+`Negate` and `AbsVal` change only the sign bit, preserving NaN payloads.
+These aliases are re-exported from `typenum`.
 
 Binary operations round to nearest, ties to even, and support subnormals,
 signed zeros, and infinities. Overflow produces signed infinity. Each format's
@@ -90,14 +90,15 @@ value trait documents its canonical arithmetic NaN encoding.
 ## Comparison
 
 `typefloat::cmp::PartialCompare<A, B>` compares values of the same format.
-It yields `typenum::Less`, `Equal`, `Greater`, or `cmp::Unordered` if either
-operand is NaN. Signed zeros compare as equal. The `typenum` aliases `Le`,
-`LeEq`, `Gr`, `GrEq`, `Eq`, and `NotEq` yield `B0` or `B1`.
+The `cmp` module provides the result types `Less`, `Equal`, `Greater`, and
+`Unordered`, along with `Le`, `LeEq`, `Gr`, `GrEq`, `Eq`, and `NotEq`
+for `B0` or `B1` results. Signed zeros compare as equal. Any comparison
+with NaN yields `Unordered` through `PartialCompare`.
 
 ```rust
 use typefloat::F32;
-use typefloat::cmp::PartialCompare;
-use typefloat::typenum::{B1, Eq, Less, assert_type_eq};
+use typefloat::cmp::{Eq, Less, PartialCompare};
+use typefloat::typenum::{B1, assert_type_eq};
 
 assert_type_eq!(PartialCompare<F32!(0.25), F32!(0.5)>, Less);
 assert_type_eq!(Eq<F32!(-0.0), F32!(0.0)>, B1);
