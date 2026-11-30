@@ -1,4 +1,4 @@
-use typefloat::{F32, F32Ty};
+use typefloat::{E8M23, E8M23Ty};
 
 mod common;
 
@@ -6,13 +6,10 @@ const INPUT_NAN_BITS: u32 = 0xff85_4321;
 const ARITHMETIC_NAN_BITS: u32 = 0x7fc0_0000;
 
 mod encoding {
-    use super::{F32, F32Ty, INPUT_NAN_BITS, common};
-    use typefloat::{
-        E8M23, E8M23Ty,
-        typenum::{B0, B1, U0, U126, U254, U8388607, assert_type_eq},
-    };
+    use super::{E8M23, E8M23Ty, INPUT_NAN_BITS, common};
+    use typefloat::typenum::{B0, B1, U0, U126, U254, U8388607, assert_type_eq};
 
-    common::check_encoding!(F32, u32;
+    common::check_encoding!(E8M23, u32;
         half = 0x3f00_0000,
         negative_zero = 0x8000_0000,
         nan_bits = INPUT_NAN_BITS,
@@ -23,38 +20,40 @@ mod encoding {
         value / 2.0
     }
 
-    assert_type_eq!(F32!(half(1.0)), F32<B0, U126, U0>);
-    assert_type_eq!(F32!(half(1.0)), F32!(bits 0x3f00_0000));
-    assert_type_eq!(F32!(0.0), F32<B0, U0, U0>);
-    assert_type_eq!(F32!(-0.0), F32<B1, U0, U0>);
-    assert_type_eq!(F32!(f32::MAX), F32<B0, U254, U8388607>);
+    assert_type_eq!(E8M23!(half(1.0)), E8M23<B0, U126, U0>);
+    assert_type_eq!(E8M23!(half(1.0)), E8M23!(bits 0x3f00_0000));
+    assert_type_eq!(E8M23!(0.0), E8M23<B0, U0, U0>);
+    assert_type_eq!(E8M23!(-0.0), E8M23<B1, U0, U0>);
+    assert_type_eq!(E8M23!(f32::MAX), E8M23<B0, U254, U8388607>);
 
     #[test]
     fn reads_minimum_subnormal() {
-        type Subnormal = F32!(bits 0x0000_0001);
+        type Subnormal = E8M23!(bits 0x0000_0001);
         assert_eq!(Subnormal::VALUE.to_bits(), 1);
     }
 
     #[test]
-    fn e8m23_names_the_same_format() {
+    fn f32_aliases_e8m23() {
+        use typefloat::{F32, F32Ty};
+
         type Half = E8M23<B0, U126, U0>;
         assert_type_eq!(Half, F32<B0, U126, U0>);
-        assert_type_eq!(Half, E8M23!(0.5));
-        assert_type_eq!(Half, E8M23!(bits 0x3f00_0000));
-        assert_eq!(<Half as E8M23Ty>::BITS, 0x3f00_0000);
+        assert_type_eq!(Half, F32!(0.5));
+        assert_type_eq!(Half, F32!(bits 0x3f00_0000));
+        assert_eq!(<Half as F32Ty>::BITS, 0x3f00_0000);
     }
 }
 
 mod addition {
-    use super::{ARITHMETIC_NAN_BITS, F32, F32Ty, INPUT_NAN_BITS, common};
+    use super::{ARITHMETIC_NAN_BITS, E8M23, E8M23Ty, INPUT_NAN_BITS, common};
     use typefloat::typenum::{Sum, assert_type_eq};
 
-    common::check_addition!(F32, F32Ty; INPUT_NAN_BITS, ARITHMETIC_NAN_BITS);
+    common::check_addition!(E8M23, E8M23Ty; INPUT_NAN_BITS, ARITHMETIC_NAN_BITS);
 
     macro_rules! matches_native_sum {
         ($left:expr, $right:expr) => {
-            assert_type_eq!(Sum<F32!($left), F32!($right)>, F32!($left + $right));
-            assert_type_eq!(Sum<F32!($right), F32!($left)>, F32!($right + $left));
+            assert_type_eq!(Sum<E8M23!($left), E8M23!($right)>, E8M23!($left + $right));
+            assert_type_eq!(Sum<E8M23!($right), E8M23!($left)>, E8M23!($right + $left));
         };
     }
 
@@ -75,14 +74,14 @@ mod addition {
 }
 
 mod multiplication {
-    use super::{ARITHMETIC_NAN_BITS, F32, F32Ty, INPUT_NAN_BITS, common};
+    use super::{ARITHMETIC_NAN_BITS, E8M23, E8M23Ty, INPUT_NAN_BITS, common};
     use typefloat::typenum::{Prod, assert_type_eq};
 
-    common::check_multiplication!(F32, F32Ty; INPUT_NAN_BITS, ARITHMETIC_NAN_BITS);
+    common::check_multiplication!(E8M23, E8M23Ty; INPUT_NAN_BITS, ARITHMETIC_NAN_BITS);
 
     macro_rules! matches_native_product {
         ($left:expr, $right:expr) => {
-            assert_type_eq!(Prod<F32!($left), F32!($right)>, F32!($left * $right));
+            assert_type_eq!(Prod<E8M23!($left), E8M23!($right)>, E8M23!($left * $right));
         };
     }
 
