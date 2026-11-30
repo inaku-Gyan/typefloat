@@ -1,64 +1,106 @@
-use typefloat::{
-    E5M2, E5M2Ty,
-    typenum::{B0, Prod, Sum, U0, U14, assert_type_eq},
-};
+use typefloat::{E5M2, E5M2Ty};
 
-const fn half(value: f32) -> f32 {
-    value / 2.0
+mod common;
+
+const INPUT_NAN_BITS: u8 = 0xfd;
+const ARITHMETIC_NAN_BITS: u8 = 0x7e;
+
+mod encoding {
+    use super::{ARITHMETIC_NAN_BITS, E5M2, E5M2Ty, INPUT_NAN_BITS, common};
+    use typefloat::typenum::{B0, U0, U14, assert_type_eq};
+
+    common::check_encoding!(E5M2, u8;
+        half = 0x38,
+        negative_zero = 0x80,
+        nan_bits = INPUT_NAN_BITS,
+        nan_value_bits = 0xffa0_0000,
+    );
+
+    const fn half(value: f32) -> f32 {
+        value / 2.0
+    }
+
+    const MIN_SUBNORMAL: f32 = 1.0 / 65_536.0;
+    const HALF_MIN_SUBNORMAL: f32 = MIN_SUBNORMAL / 2.0;
+    const OVERFLOW_MIDPOINT: f32 = 61_440.0;
+
+    assert_type_eq!(E5M2!(half(1.0)), E5M2<B0, U14, U0>);
+    assert_type_eq!(E5M2!(1.125), E5M2!(bits 0x3c));
+    assert_type_eq!(E5M2!(1.375), E5M2!(bits 0x3e));
+    assert_type_eq!(E5M2!(0.0), E5M2!(bits 0x00));
+    assert_type_eq!(E5M2!(-0.0), E5M2!(bits 0x80));
+    assert_type_eq!(E5M2!(HALF_MIN_SUBNORMAL), E5M2!(bits 0x00));
+    assert_type_eq!(E5M2!(-HALF_MIN_SUBNORMAL), E5M2!(bits 0x80));
+    assert_type_eq!(
+        E5M2!(f32::from_bits(HALF_MIN_SUBNORMAL.to_bits() + 1)),
+        E5M2!(bits 0x01)
+    );
+    assert_type_eq!(E5M2!(3.5 * MIN_SUBNORMAL), E5M2!(bits 0x04));
+    assert_type_eq!(
+        E5M2!(f32::from_bits(OVERFLOW_MIDPOINT.to_bits() - 1)),
+        E5M2!(bits 0x7b)
+    );
+    assert_type_eq!(E5M2!(OVERFLOW_MIDPOINT), E5M2!(bits 0x7c));
+    assert_type_eq!(E5M2!(-OVERFLOW_MIDPOINT), E5M2!(bits 0xfc));
+    assert_type_eq!(E5M2!(f32::INFINITY), E5M2!(bits 0x7c));
+    assert_type_eq!(E5M2!(f32::NEG_INFINITY), E5M2!(bits 0xfc));
+    assert_type_eq!(
+        E5M2!(f32::from_bits(0xff85_4321)),
+        E5M2!(bits ARITHMETIC_NAN_BITS)
+    );
+
+    #[test]
+    fn widens_finite_values_and_infinity() {
+        type Subnormal = E5M2!(bits 0x03);
+        type Largest = E5M2!(bits 0x7b);
+        type NegativeInfinity = E5M2!(bits 0xfc);
+
+        assert_eq!(Subnormal::VALUE, 3.0 * MIN_SUBNORMAL);
+        assert_eq!(Largest::VALUE, 57_344.0);
+        assert_eq!(NegativeInfinity::VALUE, f32::NEG_INFINITY);
+    }
 }
 
-assert_type_eq!(E5M2!(half(1.0)), E5M2<B0, U14, U0>);
-assert_type_eq!(E5M2!(0.5), E5M2!(bits 0x38));
-assert_type_eq!(E5M2!(1.125), E5M2!(bits 0x3c));
-assert_type_eq!(E5M2!(1.375), E5M2!(bits 0x3e));
+mod addition {
+    use super::{ARITHMETIC_NAN_BITS, E5M2, E5M2Ty, INPUT_NAN_BITS, common};
+    use typefloat::typenum::{Sum, assert_type_eq};
 
-const MIN_SUBNORMAL: f32 = 1.0 / 65_536.0;
-const HALF_MIN_SUBNORMAL: f32 = MIN_SUBNORMAL / 2.0;
-const OVERFLOW_MIDPOINT: f32 = 61_440.0;
+    common::check_addition!(E5M2, E5M2Ty; INPUT_NAN_BITS, ARITHMETIC_NAN_BITS);
 
-assert_type_eq!(E5M2!(0.0), E5M2!(bits 0x00));
-assert_type_eq!(E5M2!(-0.0), E5M2!(bits 0x80));
-assert_type_eq!(E5M2!(HALF_MIN_SUBNORMAL), E5M2!(bits 0x00));
-assert_type_eq!(E5M2!(-HALF_MIN_SUBNORMAL), E5M2!(bits 0x80));
-assert_type_eq!(
-    E5M2!(f32::from_bits(HALF_MIN_SUBNORMAL.to_bits() + 1)),
-    E5M2!(bits 0x01)
-);
-assert_type_eq!(E5M2!(3.5 * MIN_SUBNORMAL), E5M2!(bits 0x04));
-assert_type_eq!(
-    E5M2!(f32::from_bits(OVERFLOW_MIDPOINT.to_bits() - 1)),
-    E5M2!(bits 0x7b)
-);
-assert_type_eq!(E5M2!(OVERFLOW_MIDPOINT), E5M2!(bits 0x7c));
-assert_type_eq!(E5M2!(-OVERFLOW_MIDPOINT), E5M2!(bits 0xfc));
-assert_type_eq!(E5M2!(f32::INFINITY), E5M2!(bits 0x7c));
-assert_type_eq!(E5M2!(f32::NEG_INFINITY), E5M2!(bits 0xfc));
-assert_type_eq!(E5M2!(f32::from_bits(0xff85_4321)), E5M2!(bits 0x7e));
+    macro_rules! matches_sum_bits {
+        ($left:ty, $right:ty, $bits:literal) => {
+            assert_type_eq!(Sum<$left, $right>, E5M2!(bits $bits));
+            assert_type_eq!(Sum<$right, $left>, E5M2!(bits $bits));
+        };
+    }
 
-assert_type_eq!(Prod<E5M2!(0.5), E5M2!(0.5)>, E5M2!(bits 0x34));
-assert_type_eq!(Sum<E5M2!(1.0), E5M2!(0.125)>, E5M2!(bits 0x3c));
-assert_type_eq!(Sum<E5M2!(1.25), E5M2!(0.125)>, E5M2!(bits 0x3e));
-assert_type_eq!(Sum<E5M2!(1.0), E5M2!(bits 0xaf)>, E5M2!(bits 0x3b));
-assert_type_eq!(Sum<E5M2!(bits 0x78), E5M2!(bits 0x01)>, E5M2!(bits 0x78));
-assert_type_eq!(Sum<E5M2!(bits 0x7b), E5M2!(bits 0x6c)>, E5M2!(bits 0x7c));
-assert_type_eq!(Sum<E5M2!(bits 0x04), E5M2!(bits 0x81)>, E5M2!(bits 0x03));
-assert_type_eq!(Prod<E5M2!(bits 0x81), E5M2!(0.5)>, E5M2!(bits 0x80));
-assert_type_eq!(Prod<E5M2!(0.0), E5M2!(bits 0xfc)>, E5M2!(bits 0x7e));
-assert_type_eq!(Sum<E5M2!(bits 0x7c), E5M2!(bits 0xfc)>, E5M2!(bits 0x7e));
+    matches_sum_bits!(E5M2!(1.0), E5M2!(0.125), 0x3c);
+    matches_sum_bits!(E5M2!(1.25), E5M2!(0.125), 0x3e);
+    matches_sum_bits!(E5M2!(1.0), E5M2!(bits 0xaf), 0x3b);
+    matches_sum_bits!(E5M2!(bits 0x78), E5M2!(bits 0x01), 0x78);
+    matches_sum_bits!(E5M2!(bits 0x7b), E5M2!(bits 0x6c), 0x7c);
+    matches_sum_bits!(E5M2!(bits 0x04), E5M2!(bits 0x81), 0x03);
+    matches_sum_bits!(E5M2!(bits 0x01), E5M2!(bits 0x03), 0x04);
+}
 
-#[test]
-fn read_raw_bits_and_widened_value() {
-    type NegativeZero = E5M2!(bits 0x80);
-    type Subnormal = E5M2!(bits 0x03);
-    type Largest = E5M2!(bits 0x7b);
-    type NegativeInfinity = E5M2!(bits 0xfc);
-    type NegativeNan = E5M2!(bits 0xfd);
+mod multiplication {
+    use super::{ARITHMETIC_NAN_BITS, E5M2, E5M2Ty, INPUT_NAN_BITS, common};
+    use typefloat::typenum::{Prod, assert_type_eq};
 
-    let raw_bits: u8 = NegativeNan::BITS;
-    assert_eq!(raw_bits, 0xfd);
-    assert_eq!(NegativeNan::VALUE.to_bits(), 0xffa0_0000);
-    assert_eq!(NegativeZero::VALUE.to_bits(), 0x8000_0000);
-    assert_eq!(Subnormal::VALUE, 3.0 * MIN_SUBNORMAL);
-    assert_eq!(Largest::VALUE, 57_344.0);
-    assert_eq!(NegativeInfinity::VALUE, f32::NEG_INFINITY);
+    common::check_multiplication!(E5M2, E5M2Ty; INPUT_NAN_BITS, ARITHMETIC_NAN_BITS);
+
+    macro_rules! matches_product_bits {
+        ($left:ty, $right:ty, $bits:literal) => {
+            assert_type_eq!(Prod<$left, $right>, E5M2!(bits $bits));
+        };
+    }
+
+    matches_product_bits!(E5M2!(0.5), E5M2!(0.5), 0x34);
+    matches_product_bits!(E5M2!(bits 0x7b), E5M2!(2.0), 0x7c);
+    matches_product_bits!(E5M2!(bits 0x04), E5M2!(0.5), 0x02);
+    matches_product_bits!(E5M2!(bits 0x01), E5M2!(bits 0x01), 0x00);
+    matches_product_bits!(E5M2!(bits 0x01), E5M2!(0.5), 0x00);
+    matches_product_bits!(E5M2!(bits 0x81), E5M2!(0.5), 0x80);
+    matches_product_bits!(E5M2!(bits 0x03), E5M2!(0.5), 0x02);
+    matches_product_bits!(E5M2!(bits 0x03), E5M2!(1.25), 0x04);
 }

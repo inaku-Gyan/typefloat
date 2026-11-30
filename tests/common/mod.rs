@@ -1,0 +1,134 @@
+macro_rules! check_encoding {
+    ($float:ident, $word:ty;
+        half = $half_bits:literal,
+        negative_zero = $negative_zero_bits:literal,
+        nan_bits = $nan_bits:expr,
+        nan_value_bits = $nan_value_bits:literal $(,)?) => {
+        #[test]
+        fn raw_bits_round_trip() {
+            use typefloat::typenum::assert_type_eq;
+
+            type Half = $float! { bits $half_bits };
+            type NegativeZero = $float! { bits $negative_zero_bits };
+            type Nan = $float! { bits $nan_bits };
+
+            assert_type_eq!($float!(0.5), Half);
+            let half_bits: $word = Half::BITS;
+            assert_eq!(half_bits, $half_bits);
+            assert_eq!(Half::VALUE, 0.5);
+            assert_eq!(NegativeZero::BITS, $negative_zero_bits);
+            assert_eq!(NegativeZero::VALUE.to_bits(), 0x8000_0000);
+            assert_eq!(Nan::BITS, $nan_bits);
+            assert_eq!(Nan::VALUE.to_bits(), $nan_value_bits);
+        }
+    };
+}
+
+macro_rules! check_addition {
+    ($float:ident, $float_ty:ident; $nan_bits:expr, $arithmetic_nan_bits:expr) => {
+        #[test]
+        fn generic_sum_reduces_to_the_expected_type() {
+            use core::ops::Add;
+
+            fn add<L, R>(left: L, right: R) -> L::Output
+            where
+                L: $float_ty + Add<R, Output: $float_ty>,
+                R: $float_ty,
+            {
+                left + right
+            }
+
+            let _: $float!(0.75) = add(<$float!(0.5)>::new(), <$float!(0.25)>::new());
+        }
+
+        #[test]
+        fn signed_zeros_and_exact_cancellation() {
+            use typefloat::typenum::{Sum, assert_type_eq};
+
+            type Zero = $float!(0.0);
+            type NegativeZero = $float!(-0.0);
+            type Three = $float!(3.0);
+
+            assert_type_eq!(Sum<Zero, NegativeZero>, Zero);
+            assert_type_eq!(Sum<NegativeZero, Zero>, Zero);
+            assert_type_eq!(Sum<NegativeZero, NegativeZero>, NegativeZero);
+            assert_type_eq!(Sum<NegativeZero, Three>, Three);
+            assert_type_eq!(Sum<Three, NegativeZero>, Three);
+            assert_type_eq!(Sum<$float!(1.0), $float!(-1.0)>, Zero);
+            assert_type_eq!(Sum<$float!(-1.0), $float!(1.0)>, Zero);
+        }
+
+        #[test]
+        fn infinities_and_nans() {
+            use typefloat::typenum::{Sum, assert_type_eq};
+
+            type Infinity = $float!(f32::INFINITY);
+            type NegativeInfinity = $float!(f32::NEG_INFINITY);
+            type NegativeThree = $float!(-3.0);
+            type Nan = $float! { bits $nan_bits };
+            type ArithmeticNan = $float! { bits $arithmetic_nan_bits };
+
+            assert_type_eq!(Sum<Infinity, NegativeThree>, Infinity);
+            assert_type_eq!(Sum<NegativeThree, Infinity>, Infinity);
+            assert_type_eq!(Sum<NegativeInfinity, NegativeInfinity>, NegativeInfinity);
+            assert_type_eq!(Sum<Infinity, NegativeInfinity>, ArithmeticNan);
+            assert_type_eq!(Sum<NegativeInfinity, Infinity>, ArithmeticNan);
+            assert_type_eq!(Sum<Nan, $float!(-0.0)>, ArithmeticNan);
+            assert_type_eq!(Sum<$float!(1.0), Nan>, ArithmeticNan);
+        }
+    };
+}
+
+macro_rules! check_multiplication {
+    ($float:ident, $float_ty:ident; $nan_bits:expr, $arithmetic_nan_bits:expr) => {
+        #[test]
+        fn generic_product_reduces_to_the_expected_type() {
+            use core::ops::Mul;
+
+            fn multiply<L, R>(left: L, right: R) -> L::Output
+            where
+                L: $float_ty + Mul<R, Output: $float_ty>,
+                R: $float_ty,
+            {
+                left * right
+            }
+
+            let _: $float!(0.25) = multiply(<$float!(0.5)>::new(), <$float!(0.5)>::new());
+        }
+
+        #[test]
+        fn signed_finite_values_and_zeros() {
+            use typefloat::typenum::{Prod, assert_type_eq};
+
+            type Zero = $float!(0.0);
+            type NegativeZero = $float!(-0.0);
+
+            assert_type_eq!(Prod<$float!(-2.0), $float!(-0.25)>, $float!(0.5));
+            assert_type_eq!(Prod<$float!(2.0), $float!(-0.25)>, $float!(-0.5));
+            assert_type_eq!(Prod<NegativeZero, $float!(3.0)>, NegativeZero);
+            assert_type_eq!(Prod<NegativeZero, $float!(-3.0)>, Zero);
+        }
+
+        #[test]
+        fn infinities_and_nans() {
+            use typefloat::typenum::{Prod, assert_type_eq};
+
+            type Infinity = $float!(f32::INFINITY);
+            type NegativeInfinity = $float!(f32::NEG_INFINITY);
+            type NegativeThree = $float!(-3.0);
+            type Nan = $float! { bits $nan_bits };
+            type ArithmeticNan = $float! { bits $arithmetic_nan_bits };
+
+            assert_type_eq!(Prod<Infinity, NegativeThree>, NegativeInfinity);
+            assert_type_eq!(Prod<NegativeThree, Infinity>, NegativeInfinity);
+            assert_type_eq!(Prod<NegativeInfinity, NegativeInfinity>, Infinity);
+            assert_type_eq!(Prod<$float!(0.0), Infinity>, ArithmeticNan);
+            assert_type_eq!(Prod<$float!(0.0), NegativeInfinity>, ArithmeticNan);
+            assert_type_eq!(Prod<Infinity, $float!(-0.0)>, ArithmeticNan);
+            assert_type_eq!(Prod<Nan, $float!(1.0)>, ArithmeticNan);
+            assert_type_eq!(Prod<$float!(1.0), Nan>, ArithmeticNan);
+        }
+    };
+}
+
+pub(crate) use {check_addition, check_encoding, check_multiplication};
