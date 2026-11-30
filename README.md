@@ -1,0 +1,57 @@
+# typefloat
+
+`typefloat` is a `no_std` library for type-level binary floating-point arithmetic
+on stable Rust. It represents each bit pattern as a zero-sized type.
+
+## Usage
+
+```rust
+use typefloat::typenum::{Prod, Sum, assert_type_eq};
+use typefloat::{E5M2, E5M2Ty, E8M23, E8M23Ty};
+
+type Half = E8M23!(0.5);
+type Quarter = Prod<Half, Half>;
+assert_type_eq!(Sum<Half, Quarter>, E8M23!(0.75));
+assert_eq!(Quarter::VALUE, 0.25);
+
+type Rounded = E5M2!(1.125);
+assert_type_eq!(Rounded, E5M2!(bits 0x3c));
+assert_eq!(Rounded::BITS, 0x3c);
+```
+
+For a sibling checkout, add `typefloat = { path = "../typefloat" }` under
+`[dependencies]` in your project's `Cargo.toml`.
+
+## Formats
+
+| Format | Type | Constructor | Trait | `BITS` |
+| --- | --- | --- | --- | --- |
+| IEEE 754 binary32 | `E8M23` | `E8M23!` | `E8M23Ty` | `u32` |
+| OFP8 E5M2 | `E5M2` | `E5M2!` | `E5M2Ty` | `u8` |
+
+Binary32 also has the aliases `F32`, `F32!`, and `F32Ty`. Both format traits
+expose `BITS` for the raw encoding and `VALUE` as an `f32`.
+
+The constructor macros accept concrete constant `f32` expressions. `E8M23!`
+uses their bit pattern directly, and `E5M2!` rounds to the 8-bit format. The
+`bits` form preserves the supplied encoding, including signed zeros and NaN
+payloads.
+
+Same-format addition and multiplication use `core::ops::Add` and
+`core::ops::Mul`, with `Sum` and `Prod` from the re-exported `typenum`. Arithmetic
+and E5M2 conversion round to nearest, ties to even. Arithmetic supports
+subnormals, signed zeros, and infinities. Overflow produces signed infinity.
+Arithmetic NaNs use `0x7fc0_0000` for binary32 and `0x7e` for E5M2.
+
+## Development
+
+Run `just` from the checkout to list development commands. The repository
+selects its Rust toolchain through `rust-toolchain.toml`.
+
+- `just check` checks formatting, runs Clippy with warnings denied, and runs
+  tests including doctests.
+- `just doc` generates API documentation at `target/doc/typefloat/index.html`.
+
+## License
+
+Choose either license. [MIT](LICENSE-MIT) · [Apache-2.0](LICENSE-APACHE)
