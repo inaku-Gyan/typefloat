@@ -1,8 +1,8 @@
 //! Type-level binary floating-point numbers for stable Rust.
 //!
 //! Floating-point bit patterns are represented by zero-sized types. Use
-//! [`F32!`](macro@F32) or [`E5M2!`](macro@formats::e5m2::E5M2) to construct a
-//! type from a constant expression or raw bits. Addition, subtraction,
+//! [`F32!`](macro@F32) or [`E5M2!`](macro@formats::E5M2) to construct a type
+//! from a constant expression or raw bits. Addition, subtraction,
 //! multiplication, and division use the standard operator traits
 //! [`core::ops::Add`], [`core::ops::Sub`], [`core::ops::Mul`], and
 //! [`core::ops::Div`].
@@ -10,19 +10,18 @@
 //! and fraction, including NaN payloads. See [`typenum::Negate`] and
 //! [`typenum::AbsVal`].
 //!
-//! The modules in [`formats`] each provide a type, constructor macro, and value
-//! trait. Binary16, bfloat16, binary32, and binary64 have the crate-root aliases
+//! [`formats`] provides a type, constructor macro, and value trait for each
+//! format. Binary16, bfloat16, binary32, and binary64 have the crate-root aliases
 //! [`F16`](type@F16), [`BF16`](type@BF16), [`F32`](type@F32), and [`F64`](type@F64)
 //! for their types, macros, and value traits.
 //!
-//! The IEEE 754 binary32 format is named [`E8M23`](type@formats::e8m23::E8M23)
+//! The IEEE 754 binary32 format is named [`E8M23`](type@formats::E8M23)
 //! for its 8 exponent bits and 23 trailing fraction bits. `F32` aliases that
-//! type, [`F32!`](macro@F32) aliases [`E8M23!`](macro@formats::e8m23::E8M23), and
-//! `F32Ty` aliases [`E8M23Ty`](formats::e8m23::E8M23Ty).
+//! type, [`F32!`](macro@F32) aliases [`E8M23!`](macro@formats::E8M23), and
+//! `F32Ty` aliases [`E8M23Ty`](formats::E8M23Ty).
 //!
 //! ```
-//! use typefloat::formats::e5m2::{E5M2, E5M2Ty};
-//! use typefloat::formats::e8m23::E8M23;
+//! use typefloat::formats::{E5M2, E5M2Ty, E8M23};
 //! use typefloat::typenum::{Prod, Quot, Sum, assert_type_eq};
 //! use typefloat::{F32, F32Ty};
 //!
@@ -52,10 +51,8 @@ pub mod formats;
 mod macros;
 
 pub use formats::{
-    e5m10::{E5M10 as F16, E5M10Ty as F16Ty},
-    e8m7::{E8M7 as BF16, E8M7Ty as BF16Ty},
-    e8m23::{E8M23 as F32, E8M23Ty as F32Ty},
-    e11m52::{E11M52 as F64, E11M52Ty as F64Ty},
+    E5M10 as F16, E5M10Ty as F16Ty, E8M7 as BF16, E8M7Ty as BF16Ty, E8M23 as F32, E8M23Ty as F32Ty,
+    E11M52 as F64, E11M52Ty as F64Ty,
 };
 pub use typenum;
 
@@ -63,8 +60,7 @@ pub use typenum;
 pub mod __private {
     pub use crate::float::AppendBit;
     pub use crate::formats::{
-        e5m2::encoding::e5m2_bits_from_f32, e5m10::encoding::e5m10_bits_from_f32,
-        e8m7::encoding::e8m7_bits_from_f32,
+        e5m2::e5m2_bits_from_f32, e5m10::e5m10_bits_from_f32, e8m7::e8m7_bits_from_f32,
     };
     pub use crate::macros::{ConstBit, ToBit};
 }

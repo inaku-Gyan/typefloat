@@ -19,16 +19,16 @@ assert_eq!(Quarter::VALUE, 0.25_f32);
 
 ## Formats
 
-| Format | Type and macro | Value trait | Aliases |
-| --- | --- | --- | --- |
-| IEEE 754 binary64 | `E11M52`, `E11M52!` | `E11M52Ty` | `F64`, `F64!`, `F64Ty` |
-| IEEE 754 binary32 | `E8M23`, `E8M23!` | `E8M23Ty` | `F32`, `F32!`, `F32Ty` |
-| IEEE 754 binary16 | `E5M10`, `E5M10!` | `E5M10Ty` | `F16`, `F16!`, `F16Ty` |
-| bfloat16 | `E8M7`, `E8M7!` | `E8M7Ty` | `BF16`, `BF16!`, `BF16Ty` |
-| OFP8 E5M2 | `E5M2`, `E5M2!` | `E5M2Ty` | — |
+| Format | Bits | Type and macro | Value trait | Aliases |
+| --- | --- | --- | --- | --- |
+| IEEE 754 binary64 | 64 | `E11M52`, `E11M52!` | `E11M52Ty` | `F64`, `F64!`, `F64Ty` |
+| IEEE 754 binary32 | 32 | `E8M23`, `E8M23!` | `E8M23Ty` | `F32`, `F32!`, `F32Ty` |
+| IEEE 754 binary16 | 16 | `E5M10`, `E5M10!` | `E5M10Ty` | `F16`, `F16!`, `F16Ty` |
+| bfloat16 | 16 | `E8M7`, `E8M7!` | `E8M7Ty` | `BF16`, `BF16!`, `BF16Ty` |
+| OFP8 E5M2 | 8 | `E5M2`, `E5M2!` | `E5M2Ty` | — |
 
-Import each format's type, macro, and value trait from its module, such as
-`typefloat::formats::e8m23`. The aliases are available at the crate root.
+Import each format's type, macro, and value trait from `typefloat::formats`.
+The aliases are available at the crate root.
 Each value trait exposes `BITS` as the raw unsigned encoding and `VALUE` as a
 primitive float (`f64` for binary64 and `f32` for the other formats).
 
@@ -41,7 +41,7 @@ encode `f64` and `f32` bit patterns directly. The narrower constructors round
 zeros and NaN payloads.
 
 ```rust
-use typefloat::formats::e5m2::E5M2;
+use typefloat::formats::E5M2;
 use typefloat::typenum::assert_type_eq;
 
 // The midpoint 1.125 rounds to 1.0, encoded as 0x3c.
