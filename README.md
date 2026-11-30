@@ -1,5 +1,11 @@
 # typefloat
 
+[![crates.io version](https://img.shields.io/crates/v/typefloat)](https://crates.io/crates/typefloat)
+[![API documentation](https://img.shields.io/docsrs/typefloat)](https://docs.rs/typefloat/latest/typefloat/)
+[![CI on main](https://github.com/inaku-Gyan/typefloat/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/inaku-Gyan/typefloat/actions/workflows/ci.yml)
+[![Minimum supported Rust version](https://img.shields.io/crates/msrv/typefloat)](https://docs.rs/crate/typefloat/latest/source/Cargo.toml)
+[![License](https://img.shields.io/crates/l/typefloat)](https://github.com/inaku-Gyan/typefloat#license)
+
 `typefloat` represents binary floating-point bit patterns as zero-sized Rust
 types. Compute with `typenum` at compile time and use the resulting types as
 generic arguments. The crate works on stable Rust and supports `no_std`.
