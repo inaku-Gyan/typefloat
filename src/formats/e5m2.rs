@@ -76,6 +76,8 @@ const fn f32_from_e5m2_bits(bits: u8) -> f32 {
     f32::from_bits(sign | magnitude)
 }
 
+// `E5M2!(value)` expands to a call through `$crate::__private` in downstream
+// crates, so this function needs public visibility.
 pub const fn e5m2_bits_from_f32(value: f32) -> u8 {
     let bits = value.to_bits();
     let sign = ((bits >> 31) as u8) << 7;
