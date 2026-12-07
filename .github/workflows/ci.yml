@@ -39,7 +39,7 @@ jobs:
           cache: true
           build-warnings: warn
 
-      - uses: taiki-e/install-action@v2.90.11
+      - uses: taiki-e/install-action@v2.90.13
         with:
           tool: just@1.58.0
 
